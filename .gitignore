@@ -1,0 +1,32 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python (ml/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Dataset & model artefacts (terlalu besar untuk git)
+ml/data/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Rust (backend/)
+backend/target/
+
+# Node / Next.js (frontend/)
+node_modules/
+.next/
+out/
