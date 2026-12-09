@@ -9,13 +9,13 @@ export function ServerWaking({ state, onRetry, inFlow = false }: Props) {
   return (
     <div
       role="status"
-      className={`${inFlow ? "rounded-lg" : "absolute inset-x-0 top-0 z-10"} flex items-center justify-center gap-3 bg-black/70 p-3 text-white`}
+      className={`${inFlow ? "card text-ink" : "absolute inset-x-3 top-3 z-10 rounded-[10px] bg-black/70 text-white backdrop-blur"} flex items-center justify-center gap-3 p-3 text-sm font-medium`}
     >
       {state === "checking" ? (
         <>
           <span
             aria-hidden
-            className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
           />
           <span>Server sedang bangun (±1 menit)…</span>
         </>
@@ -25,7 +25,7 @@ export function ServerWaking({ state, onRetry, inFlow = false }: Props) {
           <button
             type="button"
             onClick={onRetry}
-            className="rounded border border-white px-3 py-1 font-semibold"
+            className="rounded-lg border border-current px-3 py-1 font-semibold"
           >
             Coba lagi
           </button>

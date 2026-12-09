@@ -17,17 +17,17 @@ export function Onboarding({ cameraLive, onStart }: Props) {
   }, [cameraLive]);
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="card w-full max-w-md p-7 shadow-2xl"
       >
-        <h2 id="onboarding-title" ref={headingRef} tabIndex={-1} className="mb-3 text-xl font-bold">
+        <h2 id="onboarding-title" ref={headingRef} tabIndex={-1} className="mb-4 text-2xl font-bold outline-none">
           Selamat datang 👋
         </h2>
-        <ol className="mb-4 list-decimal space-y-1 pl-5">
+        <ol className="mb-6 list-decimal space-y-2 pl-5 text-neutral-700 marker:font-mono marker:text-muted">
           <li>Izinkan akses kamera</li>
           <li>Jauhkan wajah dari kotak, lalu klik &quot;Kalibrasi &amp; mulai&quot;</li>
           <li>Pegang sampah di dalam kotak sampai berkedip</li>
@@ -37,7 +37,7 @@ export function Onboarding({ cameraLive, onStart }: Props) {
           type="button"
           onClick={onStart}
           disabled={!cameraLive}
-          className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white disabled:opacity-50"
+          className="w-full rounded-[10px] bg-ink px-6 py-3 font-semibold text-white transition-opacity disabled:opacity-40"
         >
           Kalibrasi &amp; mulai
         </button>

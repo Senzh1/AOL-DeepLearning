@@ -60,7 +60,7 @@ describe("ResultCard", () => {
   it("picked b3 is red-toned with the frontend B3 instruction", () => {
     renderFor({ ...BASE, perlu_konfirmasi: true }, "b3");
     expect(screen.getByText("Masukkan ke wadah B3. Jangan dibuang ke sampah biasa.")).toBeInTheDocument();
-    expect(screen.getByText("b3 → B3 · dipilih pengguna").parentElement).toHaveClass("border-red-600");
+    expect(screen.getByText("b3 → B3 · dipilih pengguna").parentElement).toHaveClass("border-b3");
   });
 
   it("picked non-b3 has no B3 instruction", () => {

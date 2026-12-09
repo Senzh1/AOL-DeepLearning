@@ -1,28 +1,37 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-canvas: #eceef1;
+  --color-ink: #15181d;
+  --color-muted: #6b7280;
+  --color-line: #e3e6ea;
+  --color-org: #2f9e5b;
+  --color-org-soft: #e8f6ee;
+  --color-anorg: #2b6fd6;
+  --color-anorg-soft: #eef4ff;
+  --color-b3: #e0452b;
+  --color-b3-soft: #fdeeea;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px rgb(16 24 40 / 0.07);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+@layer components {
+  .card {
+    @apply rounded-[14px] border border-black/[0.03] bg-white shadow-card;
+  }
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase leading-none tracking-[0.08em] text-muted;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 font-mono text-xs font-medium text-neutral-700;
+  }
 }
 
 @keyframes zone-flash {

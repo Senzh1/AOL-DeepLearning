@@ -8,6 +8,7 @@ import { CalibratePrompt, StuckHint } from "@/components/CameraHints";
 import { Compartments } from "@/components/Compartments";
 import { ONBOARDING_KEY, Onboarding } from "@/components/Onboarding";
 import { ResultCard } from "@/components/ResultCard";
+import { ServerPill } from "@/components/ServerPill";
 import { ServerWaking } from "@/components/ServerWaking";
 import { useAutoCapture } from "@/hooks/useAutoCapture";
 import { useCamera } from "@/hooks/useCamera";
@@ -150,51 +151,64 @@ export default function BinPage() {
   const showCalibratePrompt =
     onboarded === true && status === "live" && server.state === "ready" && phase === "uncalibrated";
 
+  const zoneLabel =
+    result && view
+      ? { text: picked ?? `${result.kelas} ${result.confidence.toFixed(2)}`, kategori: view.kind === "ragu" && !picked ? null : (view.lit ?? result.kategori) }
+      : null;
+
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[3fr_2fr]">
-        <div className="relative">
-          <CameraView videoRef={videoRef} phase={phase} flashKey={flashKey} />
-          {showCalibratePrompt && <CalibratePrompt onCalibrate={calibrate} />}
-          {stuck && !showCalibratePrompt && <StuckHint />}
-          {isCameraProblem(status) && <CameraProblem status={status} onRetry={() => void start()} />}
-          {server.state !== "ready" && !isCameraProblem(status) && (
-            <ServerWaking state={server.state} onRetry={server.retry} />
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 p-4 md:p-7">
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-semibold tracking-tight md:text-2xl">Pemilah Sampah</h1>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ServerPill state={server.state} modelVersion={server.modelVersion} />
+          <button
+            type="button"
+            onClick={calibrate}
+            disabled={status !== "live"}
+            className="pill transition-colors hover:border-neutral-300 disabled:opacity-50"
+          >
+            Kalibrasi ulang
+          </button>
+        </div>
+      </header>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <section className="card flex flex-col gap-3 p-3">
+          <div className="flex items-center justify-between px-1 pt-1">
+            <span className="eyebrow">Kamera · tahan sampah di dalam kotak</span>
+            <span className="eyebrow hidden sm:inline">Spasi = foto</span>
+          </div>
+          <div className="relative">
+            <CameraView videoRef={videoRef} phase={phase} flashKey={flashKey} label={zoneLabel} />
+            {showCalibratePrompt && <CalibratePrompt onCalibrate={calibrate} />}
+            {stuck && !showCalibratePrompt && <StuckHint />}
+            {isCameraProblem(status) && <CameraProblem status={status} onRetry={() => void start()} />}
+            {server.state !== "ready" && !isCameraProblem(status) && (
+              <ServerWaking state={server.state} onRetry={server.retry} />
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={captureManually}
+            disabled={busy || !canCapture}
+            className="rounded-[10px] bg-ink px-6 py-3 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          >
+            Foto
+          </button>
+        </section>
+        <div className="flex flex-col gap-5">
+          <ResultCard result={result} view={view} picked={picked} />
+          {view?.kind === "ragu" && !picked && (
+            <ClassPicker topKelas={view.topKelas} onPick={(k) => void pick(k)} disabled={confirming} />
+          )}
+          {error && (
+            <p role="alert" className="rounded-[10px] border border-b3/30 bg-b3-soft px-4 py-3 font-medium text-b3">
+              {error}
+            </p>
           )}
         </div>
-        <Compartments
-          lit={view?.lit ?? null}
-          hints={view?.hints ?? []}
-          b3Danger={view?.b3Danger ?? false}
-        />
       </div>
-      <ResultCard result={result} view={view} picked={picked} />
-      {view?.kind === "ragu" && !picked && (
-        <ClassPicker topKelas={view.topKelas} onPick={(k) => void pick(k)} disabled={confirming} />
-      )}
-      {error && (
-        <p role="alert" className="text-red-700">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={captureManually}
-          disabled={busy || !canCapture}
-          className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white disabled:opacity-50"
-        >
-          Foto
-        </button>
-        <button
-          type="button"
-          onClick={calibrate}
-          disabled={status !== "live"}
-          className="rounded-lg border border-neutral-400 px-6 py-3 disabled:opacity-50"
-        >
-          Kalibrasi ulang
-        </button>
-      </div>
+      <Compartments lit={view?.lit ?? null} hints={view?.hints ?? []} b3Danger={view?.b3Danger ?? false} />
       {onboarded === false && !isCameraProblem(status) && <Onboarding cameraLive={status === "live"} onStart={finishOnboarding} />}
     </main>
   );

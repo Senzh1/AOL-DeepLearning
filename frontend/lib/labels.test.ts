@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IKON, KATEGORI, KELAS, KELAS_PER_KATEGORI, kategoriOf } from "./labels";
+import { KATEGORI, KELAS, KELAS_PER_KATEGORI, kategoriOf } from "./labels";
 
 describe("labels", () => {
   it("maps kelas to kategori", () => {
@@ -17,6 +17,5 @@ describe("labels", () => {
   it("exposes constants", () => {
     expect(KELAS).toHaveLength(6);
     expect(KATEGORI).toEqual(["Organik", "Anorganik", "B3"]);
-    expect(IKON).toEqual({ Organik: "🍂", Anorganik: "🥤", B3: "🔋" });
   });
 });

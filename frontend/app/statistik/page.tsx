@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { AutoGauge } from "@/components/AutoGauge";
 import { BarList, type BarRow } from "@/components/BarList";
 import { ServerWaking } from "@/components/ServerWaking";
 import { StatTiles } from "@/components/StatTiles";
 import { useServerReady } from "@/hooks/useServerReady";
 import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 import { ApiError, stats as fetchStats } from "@/lib/api";
-import { IKON, KATEGORI, KELAS } from "@/lib/labels";
+import { KATEGORI, KELAS, kategoriOf } from "@/lib/labels";
 import type { Stats } from "@/lib/types";
 
 const REFRESH_MS = 5000;
@@ -17,20 +18,23 @@ function kompartemenRows(s: Stats): BarRow[] {
   return KATEGORI.map((k) => ({
     label: k,
     value: s.per_kategori[k] ?? 0,
-    icon: IKON[k],
-    danger: k === "B3",
+    kategori: k,
   }));
 }
 
 function jenisRows(s: Stats): BarRow[] {
   // Array.prototype.sort is stable, so ties keep KELAS order.
-  return KELAS.map((k) => ({ label: k, value: s.per_kelas[k] ?? 0, danger: k === "b3" }))
+  return KELAS.map((k) => ({ label: k, value: s.per_kelas[k] ?? 0, kategori: kategoriOf(k) }))
     .sort((a, b) => b.value - a.value);
+}
+
+function autoPct(s: Stats): number {
+  return s.total > 0 ? Math.round(((s.total - s.perlu_konfirmasi) / s.total) * 100) : 0;
 }
 
 function Footnote({ stats, modelVersion }: { stats: Stats; modelVersion: string | null }) {
   return (
-    <p className="text-sm text-neutral-600">
+    <p className="font-mono text-xs text-muted">
       {`Data sejak server terakhir menyala (reset saat restart) · diperbarui tiap 5 detik · model ${modelVersion ?? "-"} · ${stats.peringatan_b3} peringatan "mungkin B3"`}
     </p>
   );
@@ -66,17 +70,18 @@ function Polling({ modelVersion, onUnreachable }: { modelVersion: string | null;
   return (
     <>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="rounded-[10px] border border-b3/30 bg-b3-soft px-4 py-3 text-sm font-medium text-b3">
           {error}
         </p>
       )}
       {data &&
         (data.total === 0 ? (
-          <p>Belum ada sampah yang dipotret.</p>
+          <p className="card p-6 text-muted">Belum ada sampah yang dipotret.</p>
         ) : (
           <>
             <StatTiles stats={data} />
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr_1.4fr]">
+              <AutoGauge pct={autoPct(data)} total={data.total} />
               <BarList title="Per kompartemen" rows={kompartemenRows(data)} />
               <BarList title="Per jenis" rows={jenisRows(data)} />
             </div>
@@ -91,8 +96,14 @@ export default function StatistikPage() {
   const server = useServerReady();
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4">
-      <h1 className="text-2xl font-bold">Statistik</h1>
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 p-4 md:p-7">
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-semibold tracking-tight md:text-2xl">Statistik</h1>
+        <span className="pill ml-auto">
+          <span aria-hidden className="h-[7px] w-[7px] rounded-full bg-org" />
+          diperbarui tiap 5 dtk
+        </span>
+      </header>
       {server.state === "ready" ? (
         <Polling modelVersion={server.modelVersion} onUnreachable={server.retry} />
       ) : (

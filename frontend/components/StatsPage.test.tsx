@@ -78,8 +78,8 @@ describe("Statistik page", () => {
     expect(rowOf("Per jenis", "plastik").querySelector("[data-bar]")).toHaveStyle({ width: "100%" });
     expect(rowOf("Per jenis", "organik").querySelector("[data-bar]")).toHaveStyle({ width: "44.44444444444444%" });
     expect(rowOf("Per jenis", "kaca").querySelector("[data-bar]")).toHaveStyle({ width: "0%" });
-    expect(rowOf("Per jenis", "b3").querySelector("[data-bar]")).toHaveClass("bg-red-600");
-    expect(rowOf("Per jenis", "plastik").querySelector("[data-bar]")).toHaveClass("bg-blue-600");
+    expect(rowOf("Per jenis", "b3").querySelector("[data-bar]")).toHaveClass("bg-b3");
+    expect(rowOf("Per jenis", "plastik").querySelector("[data-bar]")).toHaveClass("bg-anorg");
   });
 
   it("renders the footnote with model version and B3 warning count", async () => {
