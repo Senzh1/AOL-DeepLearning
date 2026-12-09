@@ -37,10 +37,31 @@ Saat start, server mencatat SHA-256 model, membuat `DATA_DIR/koreksi/` dan
 | `CONF_THRESHOLD` | `0.60`                    | Di bawah ini prediksi butuh konfirmasi (0 < x < 1)   |
 | `B3_ALERT`       | `0.30`                    | Probabilitas B3 minimum untuk peringatan B3 (0 < x < 1) |
 | `CORS_ORIGIN`    | `http://localhost:3000`   | Origin yang diizinkan CORS                           |
+| `RATE_LIMIT_PER_SEC` | `10`                  | Permintaan per detik per IP (1..=1000)               |
+| `RATE_LIMIT_BURST` | `20`                    | Burst maksimum per IP (minimal 1)                    |
+| `TRUST_PROXY`    | `false`                   | `true`/`false`. Ambil IP klien dari header proxy (`X-Forwarded-For`). Setel `true` hanya di belakang proxy tepercaya seperti Render, karena header bisa dipalsukan jika server terbuka langsung |
 | `RUST_LOG`       | `info`                    | Level log                                            |
 
-Rate limit: sekitar 10 permintaan/detik per IP dengan burst 20. Lebih dari itu dijawab
-`429 Too Many Requests` (teks biasa dari pustaka rate limit, bukan envelope JSON).
+Rate limit: default 10 permintaan/detik per IP dengan burst 20 (atur lewat `RATE_LIMIT_*`). Lebih dari itu dijawab
+`429 Too Many Requests` (teks biasa dari pustaka rate limit, bukan envelope JSON), dan tetap membawa header CORS.
+
+## Deploy ke Render
+
+Image dibangun dari `backend/Dockerfile` dengan build context root repo (model ONNX diunduh
+saat build dan diverifikasi SHA-256).
+
+1. Render: New -> Web Service -> pilih repo.
+2. Runtime: Docker. Root Directory dikosongkan.
+3. Dockerfile Path: `backend/Dockerfile`. Docker Build Context: `.`
+4. Health Check Path: `/health`. Plan: Free.
+5. Environment: `CORS_ORIGIN` (isi dengan domain Vercel frontend), `RUST_LOG=info`.
+   `HOST`, `MODEL_DIR`, `DATA_DIR`, dan `TRUST_PROXY=true` sudah diatur di image; `PORT` diisi Render.
+
+Uji lokal: `docker build -f backend/Dockerfile -t waste-backend .` dari root repo, lalu
+`docker run --rm -p 8080:8080 -e PORT=8080 waste-backend`.
+
+Catatan: disk plan Free bersifat sementara, jadi `backend.db` dan foto koreksi hilang saat
+instance restart/redeploy.
 
 ## API
 

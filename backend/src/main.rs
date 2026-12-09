@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::http::HeaderValue;
-use tower_governor::{governor::GovernorConfigBuilder, GovernorLayer};
 use tracing_subscriber::EnvFilter;
 use waste_backend::api::{build_app, AppState};
 use waste_backend::classifier::{missing_model_message, sha256_file, OrtClassifier, MODEL_VERSION};
@@ -13,8 +12,6 @@ use waste_backend::db::Repo;
 use waste_backend::labels::Labels;
 use waste_backend::photos::cleanup_expired;
 
-const RATE_LIMIT_REPLENISH_MS: u64 = 100; // 10 req/s per IP
-const RATE_LIMIT_BURST: u32 = 20;
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(3600);
 
 fn fail(msg: impl std::fmt::Display) -> ! {
@@ -88,27 +85,13 @@ async fn main() {
         model_version: MODEL_VERSION.to_string(),
     };
 
-    let governor = GovernorConfigBuilder::default()
-        .per_millisecond(RATE_LIMIT_REPLENISH_MS)
-        .burst_size(RATE_LIMIT_BURST)
-        .finish()
-        .unwrap_or_else(|| fail("Invalid rate limit configuration"));
-    let limiter = governor.limiter().clone();
-    tokio::spawn(async move {
-        let mut ticker = tokio::time::interval(Duration::from_secs(60));
-        loop {
-            ticker.tick().await;
-            limiter.retain_recent();
-        }
-    });
-
-    let app = build_app(state, &cfg.cors_origin).layer(GovernorLayer::new(governor));
+    let app = build_app(state, &cfg.cors_origin, Some(cfg.rate_limit));
 
     let addr = format!("{}:{}", cfg.host, cfg.port);
     let listener = tokio::net::TcpListener::bind(&addr)
         .await
         .unwrap_or_else(|e| fail(format!("Cannot bind {addr}: {e}")));
-    tracing::info!(%addr, "server listening");
+    tracing::info!(%addr, rate_limit = ?cfg.rate_limit, "server listening");
     if let Err(e) = axum::serve(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),

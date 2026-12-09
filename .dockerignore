@@ -1,0 +1,7 @@
+backend/target
+backend/data
+ml/data
+frontend/node_modules
+frontend/.next
+**/*.pt
+.git

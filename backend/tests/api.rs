@@ -1,3 +1,4 @@
+use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -11,7 +12,7 @@ use tempfile::TempDir;
 use tower::ServiceExt;
 use waste_backend::api::{build_app, AppState};
 use waste_backend::classifier::Classifier;
-use waste_backend::config::Thresholds;
+use waste_backend::config::{RateLimit, Thresholds};
 use waste_backend::db::Repo;
 use waste_backend::labels::Labels;
 
@@ -40,6 +41,10 @@ struct Ctx {
 }
 
 fn ctx(fake: Fake) -> Ctx {
+    ctx_with(fake, None)
+}
+
+fn ctx_with(fake: Fake, rate_limit: Option<RateLimit>) -> Ctx {
     let dir = tempfile::tempdir().unwrap();
     let repo = Arc::new(Repo::open_in_memory().unwrap());
     let state = AppState {
@@ -54,7 +59,7 @@ fn ctx(fake: Fake) -> Ctx {
         model_version: "mnv3_v1".into(),
     };
     Ctx {
-        app: build_app(state, "http://localhost:3000"),
+        app: build_app(state, "http://localhost:3000", rate_limit),
         repo,
         dir,
     }
@@ -313,4 +318,79 @@ async fn unknown_route_and_method_use_envelope() {
     .await;
     assert_eq!(st, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(v["success"], false);
+}
+
+const ORIGIN: &str = "http://localhost:3000";
+
+fn health_req(peer: &str, forwarded: Option<&str>) -> Request<Body> {
+    let mut builder = Request::get("/health").header(header::ORIGIN, ORIGIN);
+    if let Some(ip) = forwarded {
+        builder = builder.header("x-forwarded-for", ip);
+    }
+    let mut req = builder.body(Body::empty()).unwrap();
+    let addr: SocketAddr = format!("{peer}:4000").parse().unwrap();
+    req.extensions_mut()
+        .insert(axum::extract::ConnectInfo(addr));
+    req
+}
+
+async fn status_of(app: &Router, req: Request<Body>) -> (StatusCode, Option<String>) {
+    let resp = app.clone().oneshot(req).await.unwrap();
+    let cors = resp
+        .headers()
+        .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+        .map(|v| v.to_str().unwrap().to_string());
+    (resp.status(), cors)
+}
+
+fn limited(trust_proxy: bool, burst: u32) -> Ctx {
+    ctx_with(
+        logits_for([0.9, 0.02, 0.02, 0.02, 0.02, 0.02]),
+        Some(RateLimit {
+            per_sec: 1,
+            burst,
+            trust_proxy,
+        }),
+    )
+}
+
+#[tokio::test]
+async fn rate_limited_response_has_cors() {
+    let c = limited(false, 2);
+    for _ in 0..2 {
+        let (status, _) = status_of(&c.app, health_req("9.9.9.9", None)).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+    let (status, cors) = status_of(&c.app, health_req("9.9.9.9", None)).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(cors.as_deref(), Some(ORIGIN));
+}
+
+#[tokio::test]
+async fn trust_proxy_limits_per_forwarded_ip() {
+    let c = limited(true, 2);
+    let expected = [
+        ("1.1.1.1", StatusCode::OK),
+        ("1.1.1.1", StatusCode::OK),
+        ("2.2.2.2", StatusCode::OK),
+        ("1.1.1.1", StatusCode::TOO_MANY_REQUESTS),
+    ];
+    for (ip, want) in expected {
+        let (status, _) = status_of(&c.app, health_req("10.0.0.1", Some(ip))).await;
+        assert_eq!(status, want, "forwarded ip {ip}");
+    }
+}
+
+#[tokio::test]
+async fn peer_ip_ignores_forwarded_header() {
+    let c = limited(false, 2);
+    let expected = [
+        ("1.1.1.1", StatusCode::OK),
+        ("2.2.2.2", StatusCode::OK),
+        ("3.3.3.3", StatusCode::TOO_MANY_REQUESTS),
+    ];
+    for (ip, want) in expected {
+        let (status, _) = status_of(&c.app, health_req("10.0.0.1", Some(ip))).await;
+        assert_eq!(status, want, "forwarded ip {ip}");
+    }
 }

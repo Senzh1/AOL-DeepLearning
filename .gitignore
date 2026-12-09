@@ -30,3 +30,9 @@ backend/target/
 node_modules/
 .next/
 out/
+
+# Frontend
+frontend/.env*.local
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
