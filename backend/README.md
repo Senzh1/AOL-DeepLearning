@@ -57,6 +57,11 @@ saat build dan diverifikasi SHA-256).
 5. Environment: `CORS_ORIGIN` (isi dengan domain Vercel frontend), `RUST_LOG=info`.
    `HOST`, `MODEL_DIR`, `DATA_DIR`, dan `TRUST_PROXY=true` sudah diatur di image; `PORT` diisi Render.
 
+6. Sesi uji kelas di Wi-Fi kampus bersama: banyak perangkat bisa terlihat sebagai satu IP (NAT), jadi
+   setel `RATE_LIMIT_PER_SEC=50` dan `RATE_LIMIT_BURST=100` di Render agar tidak kena 429.
+7. `TRUST_PROXY=true` memakai alamat paling kiri di `X-Forwarded-For`. Nilai itu bisa dipalsukan klien,
+   jadi rate limit per IP bisa dilewati. Untuk demo ini dapat diterima.
+
 Uji lokal: `docker build -f backend/Dockerfile -t waste-backend .` dari root repo, lalu
 `docker run --rm -p 8080:8080 -e PORT=8080 waste-backend`.
 

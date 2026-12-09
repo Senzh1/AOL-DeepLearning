@@ -76,4 +76,20 @@ describe("useCamera", () => {
     await act(async () => {});
     expect(api.status).toBe("denied");
   });
+
+  it("stops the local stream when the video element is missing", async () => {
+    const { stream, track } = fakeStream();
+    getUserMedia.mockResolvedValue(stream);
+    function NoVideo() {
+      const cam = useCamera();
+      useEffect(() => {
+        api = cam;
+      });
+      return null;
+    }
+    render(<NoVideo />);
+    await act(async () => {});
+    expect(api.status).toBe("unavailable");
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
 });

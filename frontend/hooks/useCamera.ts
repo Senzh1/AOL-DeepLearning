@@ -50,9 +50,9 @@ export function useCamera(): UseCamera {
         stopStream(stream);
         return;
       }
+      streamRef.current = stream;
       const video = videoRef.current;
       if (!video) throw new Error("video element missing");
-      streamRef.current = stream;
       stream.getVideoTracks().forEach((t) => t.addEventListener("ended", () => setStatus("ended")));
       video.srcObject = stream;
       await video.play();

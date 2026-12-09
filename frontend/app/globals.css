@@ -24,3 +24,12 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@keyframes zone-flash {
+  from {
+    background-color: rgb(255 255 255 / 0.85);
+  }
+  to {
+    background-color: transparent;
+  }
+}
