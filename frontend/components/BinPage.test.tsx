@@ -90,11 +90,9 @@ describe("BinPage", () => {
     render(<BinPage />);
     const foto = screen.getByRole("button", { name: "Foto" });
     foto.focus();
-    // keydown alone (no click) on the button must not trigger the document Space handler.
     fireEvent.keyDown(foto, { key: " " });
     await Promise.resolve();
     expect(classify).not.toHaveBeenCalled();
-    // Real keyboard activation: exactly one capture via the button click.
     await user.keyboard(" ");
     await screen.findByText("plastik → Anorganik · 93%");
     expect(classify).toHaveBeenCalledTimes(1);

@@ -14,7 +14,6 @@ interface Options {
 
 export interface UseAutoCapture {
   phase: Phase;
-  /** True once the zone has been yellow (holding/locked) continuously for STUCK_HINT_MS. */
   stuck: boolean;
   calibrate: () => void;
   notifyManualCapture: () => void;

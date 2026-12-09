@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-/** Calls fn now and every `ms` while the page is visible; pauses while hidden. */
 export function useVisibleInterval(fn: () => void, ms: number): void {
   const fnRef = useRef(fn);
 

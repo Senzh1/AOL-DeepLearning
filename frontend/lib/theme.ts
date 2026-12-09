@@ -1,6 +1,5 @@
 import type { Kategori } from "./types";
 
-/** Tailwind class sets per waste category; literal strings so Tailwind can see them. */
 export const TONE: Record<Kategori, { text: string; bg: string; soft: string; border: string; outline: string }> = {
   Organik: { text: "text-org", bg: "bg-org", soft: "bg-org-soft", border: "border-org", outline: "outline-org" },
   Anorganik: {

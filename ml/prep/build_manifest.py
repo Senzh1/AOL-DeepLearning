@@ -1,13 +1,3 @@
-"""Build ml/data/manifest.csv: map every raw image to our classes, hash, dedup.
-
-Usage (from Code/):
-    python -m ml.prep.build_manifest [--threshold 4] [--workers 4]
-
-Output columns: path (relative to ml/data/raw), source, original_class, class,
-category, license, phash (hex), width, height, status, dup_of, error.
-status is one of: keep | duplicate | conflict | corrupt.
-"""
-
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path, PurePosixPath
@@ -21,13 +11,12 @@ from ml.prep.mapping import CATEGORY, CLASSES, SOURCE_PRIORITY, SOURCES, map_lab
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 RAW_DIR = DATA_DIR / "raw"
 MANIFEST_PATH = DATA_DIR / "manifest.csv"
-DEFAULT_THRESHOLD = 4  # max differing phash bits to call two images duplicates
+DEFAULT_THRESHOLD = 4
 DEFAULT_WORKERS = 4
 PROGRESS_EVERY = 2000
 
 
 def collect_records(raw_dir: Path) -> tuple[list[dict], dict[str, int]]:
-    """Walk sources in priority order; return in-scope records and out-of-scope counts."""
     records, out_of_scope = [], {}
     for source in SOURCE_PRIORITY:
         spec = SOURCES[source]

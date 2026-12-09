@@ -19,7 +19,6 @@ fn fail(msg: impl std::fmt::Display) -> ! {
     exit(1);
 }
 
-/// Runs the photo cleanup on a blocking thread; errors are logged, never fatal.
 async fn run_cleanup(repo: Arc<Repo>, data_dir: std::path::PathBuf) {
     let result =
         tokio::task::spawn_blocking(move || cleanup_expired(&repo, &data_dir, chrono::Utc::now()))
@@ -71,7 +70,7 @@ async fn main() {
     tokio::spawn(async move {
         let mut ticker = tokio::time::interval(CLEANUP_INTERVAL);
         loop {
-            ticker.tick().await; // first tick fires immediately: startup cleanup
+            ticker.tick().await;
             run_cleanup(cleanup_repo.clone(), cleanup_dir.clone()).await;
         }
     });

@@ -1,10 +1,3 @@
-"""Mapping from each raw dataset's folder layout to our 6 classes.
-
-Our classes: organik, plastik, kertas (paper + cardboard), logam, kaca, b3.
-A class mapped to None is known but out of scope (e.g. clothes, generic trash).
-See docs/dataset-research.md for the reasoning behind each mapping.
-"""
-
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -28,14 +21,13 @@ _NEXTECH_PREFIX = re.compile(r"^([a-z]+(?:[-_][a-z]+)*)")
 
 @dataclass(frozen=True)
 class SourceSpec:
-    folder: str  # folder name under ml/data/raw/
+    folder: str
     license: str
-    original_class: Callable[[PurePosixPath], str | None]  # None = skip file
+    original_class: Callable[[PurePosixPath], str | None]
     class_map: MappingProxyType
 
 
 def _folder_class(prefix: tuple[str, ...]) -> Callable[[PurePosixPath], str | None]:
-    """Class is the folder directly under `prefix`, e.g. original/<class>/img.jpg."""
 
     def extract(rel: PurePosixPath) -> str | None:
         parts = rel.parts
@@ -47,11 +39,6 @@ def _folder_class(prefix: tuple[str, ...]) -> Callable[[PurePosixPath], str | No
 
 
 def _nextech_class(rel: PurePosixPath) -> str | None:
-    """NexTech14 groups only 3 folders; the sub-class is in the file name.
-
-    Files containing `_aug` are the authors' augmented copies and are skipped
-    (near-duplicates of the originals -> train/test leakage).
-    """
     parts = rel.parts
     if len(parts) != 4 or parts[0] != "NexTech14_Waste_Dataset" or "_aug" in rel.name:
         return None
@@ -141,17 +128,10 @@ SOURCES = MappingProxyType(
         ),
     }
 )
-# Order = dedup priority: when duplicates are found, the earliest source is kept.
-# Clearest licenses first, unknown license last.
 SOURCE_PRIORITY = ("trashnet", "gd_v2", "realwaste", "nextech14", "hf_4w4kt")
 
 
 def map_label(source: str, rel_path: PurePosixPath) -> tuple[str, str | None] | None:
-    """Return (original_class, our_class) for a file, or None to skip the file.
-
-    `rel_path` is relative to the source folder. our_class is None when the
-    original class is out of scope. Raises KeyError for an unknown source.
-    """
     spec = SOURCES[source]
     if rel_path.suffix.lower() not in IMAGE_EXTENSIONS or rel_path.name.startswith("."):
         return None

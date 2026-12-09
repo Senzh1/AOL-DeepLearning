@@ -1,4 +1,3 @@
-//! ONNX Runtime classifier wrapper.
 
 use std::fs::File;
 use std::io::Read;
@@ -18,7 +17,6 @@ const INPUT_SHAPE: [usize; 4] = [1, 3, 224, 224];
 const OUTPUT_NAME: &str = "logits";
 const HASH_BUF_BYTES: usize = 64 * 1024;
 
-/// ort allows one environment per process; share it across all classifiers.
 fn environment() -> anyhow::Result<&'static Environment> {
     static ENV: OnceLock<Result<Environment, String>> = OnceLock::new();
     ENV.get_or_init(|| {
@@ -32,7 +30,6 @@ fn environment() -> anyhow::Result<&'static Environment> {
 }
 
 pub trait Classifier: Send + Sync {
-    /// Raw logits for a single image of `3*224*224` floats.
     fn logits(&self, input: &[f32]) -> anyhow::Result<Vec<f32>>;
 }
 
@@ -82,7 +79,6 @@ impl Classifier for OrtClassifier {
     }
 }
 
-/// Streams the file and returns its lowercase hex SHA-256.
 pub fn sha256_file(path: &Path) -> anyhow::Result<String> {
     let mut file = File::open(path).with_context(|| format!("open {}", path.display()))?;
     let mut hasher = Sha256::new();

@@ -1,4 +1,3 @@
-//! SQLite repository: one event per classification, manual confirmation, stats.
 
 use std::collections::BTreeMap;
 use std::path::Path;

@@ -29,7 +29,6 @@ impl Classifier for Fake {
     }
 }
 
-/// Logits whose softmax equals `probs` (probs must sum to 1).
 fn logits_for(probs: [f32; 6]) -> Fake {
     Fake(Ok(probs.iter().map(|p| p.ln()).collect()))
 }

@@ -1,13 +1,3 @@
-"""Resize the selected images and upload them as a PRIVATE Kaggle dataset.
-
-Usage (from Code/), after make_splits:
-    python -m ml.prep.pack_for_kaggle            # resize + write metadata
-    python -m ml.prep.pack_for_kaggle --upload   # ... and create the Kaggle dataset
-
-Output: ml/data/kaggle/{images/<split>/<class>/<n>.jpg, splits.csv, dataset-metadata.json}
-The dataset must stay private: some sources are CC BY-NC or have an unknown license.
-"""
-
 import argparse
 import json
 import subprocess
@@ -22,7 +12,7 @@ from ml.prep.build_manifest import DATA_DIR, RAW_DIR
 from ml.prep.make_splits import SPLITS_PATH
 
 OUT_DIR = DATA_DIR / "kaggle"
-SHORT_SIDE = 256  # training uses 224 crops
+SHORT_SIDE = 256
 JPEG_QUALITY = 90
 DATASET_SLUG = "smart-waste-sorting-v1"
 KEEP_COLUMNS = ["path", "class", "subtype", "source", "original_class", "license", "split"]
@@ -33,7 +23,6 @@ def packed_relpath(split: str, cls: str, index: int) -> str:
 
 
 def resize_one(job: tuple[str, str]) -> str | None:
-    """Resize so the short side is SHORT_SIDE; returns an error message or None."""
     src, dst = job
     try:
         with Image.open(src) as img:
@@ -69,7 +58,6 @@ def write_metadata(username: str) -> None:
 
 
 def upload() -> None:
-    """`datasets create` is private unless --public is passed."""
     cmd = [sys.executable, "-m", "kaggle", "datasets", "create", "-p", str(OUT_DIR), "-r", "zip"]
     subprocess.run(cmd, check=True)
 

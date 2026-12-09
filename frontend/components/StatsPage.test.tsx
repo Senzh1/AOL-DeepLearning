@@ -121,7 +121,6 @@ describe("Statistik page", () => {
   it("shows the error message but keeps the last data when a refresh fails", async () => {
     await renderPage();
     mockStats.mockRejectedValue(new ApiError("network", "Tidak bisa menghubungi server."));
-    // Becoming visible triggers an immediate refresh.
     document.dispatchEvent(new Event("visibilitychange"));
     expect(await screen.findByText("Tidak bisa menghubungi server.")).toBeInTheDocument();
     expect(screen.getByText("Total sampah terpilah")).toBeInTheDocument();

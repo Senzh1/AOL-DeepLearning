@@ -24,13 +24,10 @@ test("auto_capture_lights_compartment", async ({ page }) => {
   await expect(page.getByTestId("komp-Anorganik")).toHaveAttribute("data-state", "lit", { timeout: 15_000 });
   expect(classifyCalls).toBe(1);
 
-  // The zone stays locked for the rest of the appearance; it returns to "empty" only once the
-  // square is gone. Bound the whole appearance, then assert there was exactly one capture.
   const zone = page.getByTestId("zona-deteksi");
   await expect.poll(() => zone.getAttribute("data-phase"), { timeout: 15_000 }).toBe("empty");
   expect(classifyCalls).toBe(1);
 
-  // The loop brings the square back: the detector re-arms and captures once more.
   await expect.poll(() => classifyCalls, { timeout: 20_000 }).toBe(2);
 });
 
@@ -83,16 +80,11 @@ test("server_waking_then_ready", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByText("Server sedang bangun (±1 menit)…")).toBeVisible();
-  // The hook polls every 3 s: two 503s, then ready.
   await expect(page.getByText(/Server sedang bangun/)).toBeHidden({ timeout: 15_000 });
   expect(healthCalls).toBeGreaterThanOrEqual(3);
 });
 
 test("camera_denied", async ({ page }) => {
-  // Chromium launch flags are per browser, not per context, so the fake-device flags of this
-  // project cannot be dropped for one test. A real denied prompt would also surface differently
-  // between headless builds (NotAllowedError vs NotFoundError). Rejecting getUserMedia with the
-  // exact DOMException a denied prompt produces is deterministic and exercises the same code path.
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () =>
       Promise.reject(new DOMException("Permission denied", "NotAllowedError"));

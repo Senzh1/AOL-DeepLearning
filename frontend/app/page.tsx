@@ -39,7 +39,6 @@ export default function BinPage() {
   const { videoRef, status, start } = useCamera();
   const server = useServerReady();
   const retryServer = server.retry;
-  // null until localStorage has been read on the client (avoids a hydration mismatch).
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   const [result, setResult] = useState<ClassifyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +61,6 @@ export default function BinPage() {
     busyRef.current = true;
     setBusy(true);
     setFlashKey((k) => k + 1);
-    // A new capture supersedes the previous result, so a failure never leaves it lit or pickable.
     currentIdRef.current = null;
     setResult(null);
     setView(null);
@@ -127,7 +125,6 @@ export default function BinPage() {
   }, [canCapture, notifyManualCapture, capture]);
 
   useEffect(() => {
-    // localStorage is only available on the client; reading it in an effect keeps SSR markup stable.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOnboarded(localStorage.getItem(ONBOARDING_KEY) !== null);
   }, []);

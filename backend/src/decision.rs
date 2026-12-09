@@ -103,7 +103,6 @@ mod tests {
         }
     }
 
-    /// Probabilities: class `idx` gets `p`, the other five share the rest evenly.
     fn probs_with(idx: usize, p: f32) -> Vec<f32> {
         let rest = (1.0 - p) / 5.0;
         (0..6).map(|i| if i == idx { p } else { rest }).collect()
@@ -146,8 +145,6 @@ mod tests {
         let logits = logits_of(&probs_with(0, 0.60));
         let top = softmax(&logits).into_iter().fold(f32::MIN, f32::max);
         assert!((top - 0.60).abs() < 1e-5);
-        // Floating point may yield 0.59999996 instead of 0.6; use the exact top
-        // probability these logits produce so the boundary is tested precisely.
         let t = Thresholds {
             conf: top,
             b3_alert: 0.30,
@@ -159,9 +156,6 @@ mod tests {
 
     #[test]
     fn b3_alert_when_not_top() {
-        // kaca 0.65, b3 0.30, the remaining 0.05 shared by the other four classes.
-        // ln(0.30) in f32 can soften to 0.29999998, so use the b3 probability these
-        // logits actually produce as the alert threshold (same approach as threshold_boundary).
         let logits = logits_of(&[0.0125, 0.0125, 0.0125, 0.0125, 0.65, 0.30]);
         let p_b3 = softmax(&logits)[5];
         let t = Thresholds {

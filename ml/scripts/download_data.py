@@ -1,15 +1,3 @@
-"""Download raw datasets into ml/data/raw/.
-
-Usage (from Code/):
-    python ml/scripts/download_data.py            # all sources
-    python ml/scripts/download_data.py gd trashnet
-
-Requirements: kaggle (token in ~/.kaggle/access_token), huggingface_hub, pyarrow, requests.
-A source is skipped once its `.complete` marker exists; an interrupted source is
-re-downloaded (HF resumes from the last finished shard), so the script is safe to re-run.
-Licenses: see docs/dataset-research.md section 6.
-"""
-
 import shutil
 import sys
 import tempfile
@@ -19,7 +7,7 @@ from pathlib import Path
 import requests
 
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
-CHUNK_SIZE = 1 << 20  # 1 MiB
+CHUNK_SIZE = 1 << 20
 MIN_FREE_GB = 3
 
 URLS = {
@@ -32,9 +20,9 @@ URLS = {
 }
 KAGGLE_GD = "sumn2u/garbage-classification-v2"
 HF_REPO = "4w4kt/waste-dataset-image"
-HF_KEEP_LABELS = {0: "e_waste", 4: "light_bulbs"}  # only B3 classes are used
-HF_DONE_SHARDS = ".done_shards"  # resume log for the HF download
-COMPLETE_MARKER = ".complete"  # written only after a source finishes successfully
+HF_KEEP_LABELS = {0: "e_waste", 4: "light_bulbs"}
+HF_DONE_SHARDS = ".done_shards"
+COMPLETE_MARKER = ".complete"
 
 
 def check_disk_space() -> None:
@@ -65,7 +53,6 @@ def download_gd() -> None:
 
 
 def download_hf_b3() -> None:
-    """Download parquet shards one at a time and keep only the B3 classes."""
     import pyarrow as pa
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
@@ -89,9 +76,8 @@ def download_hf_b3() -> None:
         with tempfile.TemporaryDirectory() as tmp:
             local = hf_hub_download(HF_REPO, shard, repo_type="dataset", local_dir=tmp)
             table = pq.read_table(local, columns=["image", "label"])
-            # filter before converting to Python objects to keep memory low
             mask = pc.is_in(table["label"], pa.array(list(HF_KEEP_LABELS)))
-            row_ids = pc.indices_nonzero(mask).to_pylist()  # original row index -> stable names
+            row_ids = pc.indices_nonzero(mask).to_pylist()
             table = table.filter(mask)
             images = table.column("image").to_pylist()
             labels = table.column("label").to_pylist()
@@ -100,7 +86,7 @@ def download_hf_b3() -> None:
                 out = target / HF_KEEP_LABELS[label] / f"{Path(shard).stem}_{row_idx}{suffix}"
                 out.write_bytes(img["bytes"])
                 saved += 1
-        with open(done_log, "a") as fh:  # filenames are deterministic, so a re-run is safe
+        with open(done_log, "a") as fh:
             fh.write(shard + "\n")
         print(f"  [{i}/{len(shards)}] {shard} -> total B3 saved: {saved}", flush=True)
 
@@ -131,7 +117,7 @@ def main(selected: list[str]) -> None:
         print(f"[download] {key} ...", flush=True)
         try:
             fn()
-        except Exception as exc:  # continue with other sources; HF keeps progress to resume
+        except Exception as exc:
             if key != "hf":
                 shutil.rmtree(RAW_DIR / folder, ignore_errors=True)
             print(f"[error] {key}: {exc!r}")

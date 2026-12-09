@@ -23,7 +23,6 @@ function kompartemenRows(s: Stats): BarRow[] {
 }
 
 function jenisRows(s: Stats): BarRow[] {
-  // Array.prototype.sort is stable, so ties keep KELAS order.
   return KELAS.map((k) => ({ label: k, value: s.per_kelas[k] ?? 0, kategori: kategoriOf(k) }))
     .sort((a, b) => b.value - a.value);
 }
@@ -44,7 +43,6 @@ function Polling({ modelVersion, onUnreachable }: { modelVersion: string | null;
   const [data, setData] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // A tick is skipped while a request is still pending, so slow responses never pile up.
   const inFlightRef = useRef(false);
 
   const refresh = useCallback(() => {

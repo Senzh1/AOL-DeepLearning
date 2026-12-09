@@ -1,6 +1,3 @@
-// Writes e2e/fixtures/bottle.y4m: 640x480, 15 fps, 4:2:0.
-// 3 s plain background, 3 s still dark square inside the detection zone, 3 s plain background.
-// Chromium loops the file as a fake webcam. See lib/zone.ts for the zone geometry.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +9,6 @@ const SECONDS = { plain: 3, square: 3 };
 const BG = 200;
 const SQUARE = 30;
 
-// Zone: side 0.45*H, centered horizontally, bottom edge 0.05*H above the frame bottom.
 const side = Math.round(0.45 * H);
 const zoneX = Math.round((W - side) / 2);
 const zoneY = H - Math.round(0.05 * H) - side;

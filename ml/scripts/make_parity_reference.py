@@ -1,8 +1,3 @@
-"""Build the Rust-vs-Python parity fixture (backend/tests/fixtures/parity_reference.json).
-
-Reference pipeline = PIL + numpy + onnxruntime, mirroring the Rust preprocessing.
-Run from Code/:  python ml/scripts/make_parity_reference.py
-"""
 import csv
 import hashlib
 import json
@@ -12,7 +7,7 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageOps
 
-ROOT = Path(__file__).resolve().parents[2]  # Code/
+ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = ROOT / "ml/models/mnv3_v1"
 OUT = ROOT / "backend/tests/fixtures/parity_reference.json"
 PER_CLASS = 10
@@ -32,8 +27,6 @@ def preprocess(path: Path) -> np.ndarray:
     w, h = img.size
     short, long_ = min(w, h), max(w, h)
     if short > RESIZE:
-        # round(long*256/short) is equivalent to pack_for_kaggle's round(w*scale)
-        # up to float ties.
         lw = round(long_ * RESIZE / short)
         size = (lw, RESIZE) if w >= h else (RESIZE, lw)
         img = img.resize(size, Image.LANCZOS)

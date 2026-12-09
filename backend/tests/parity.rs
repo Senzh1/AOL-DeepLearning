@@ -1,5 +1,3 @@
-//! Rust vs Python (PIL + onnxruntime) parity and latency gate.
-//! Tests skip when the model or reference data are missing.
 
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -80,7 +78,6 @@ fn rust_probs(fx: &Fixture, rel: &str) -> Vec<f32> {
     softmax(&fx.clf.logits(&preprocess(&img, &fx.labels)).unwrap())
 }
 
-/// Returns (max delta over all images, argmax agreements).
 fn compare(fx: &Fixture, set: &[Entry], print_table: bool) -> (f32, usize) {
     let (mut max_all, mut agree) = (0f32, 0usize);
     for e in set {

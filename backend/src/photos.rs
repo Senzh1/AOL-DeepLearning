@@ -1,4 +1,3 @@
-//! Storage of correction photos (only for events that need confirmation).
 
 use std::io::ErrorKind;
 use std::path::{Component, Path};
@@ -17,7 +16,6 @@ const MAX_SHORT_SIDE: u32 = 512;
 const JPEG_QUALITY: u8 = 90;
 const RETENTION_HOURS: i64 = 24;
 
-/// Shrink, re-encode as JPEG q90 (drops EXIF) and store; returns the path relative to `data_dir`.
 pub fn save_correction(img: &RgbImage, data_dir: &Path, id: Uuid) -> anyhow::Result<String> {
     let dir = data_dir.join(PHOTO_DIR);
     std::fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
@@ -41,7 +39,6 @@ fn is_safe_relative(p: &str) -> bool {
         && path.components().all(|c| matches!(c, Component::Normal(_)))
 }
 
-/// Delete photos of unconfirmed events older than 24h; returns how many were cleared.
 pub fn cleanup_expired(repo: &Repo, data_dir: &Path, now: DateTime<Utc>) -> anyhow::Result<usize> {
     let cutoff = now - Duration::hours(RETENTION_HOURS);
     let mut cleared = 0;

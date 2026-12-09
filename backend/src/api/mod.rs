@@ -1,4 +1,3 @@
-//! HTTP API: router, shared state, CORS and body limit.
 
 mod classify;
 mod confirm;
@@ -40,11 +39,6 @@ pub struct AppState {
     pub model_version: String,
 }
 
-/// Build the router. Layer order (inner to outer): routes, body limit, rate limit, CORS.
-/// CORS is outermost so 429 responses also carry CORS headers. `rate_limit: None` disables
-/// the limiter. An unparsable `cors_origin` is logged and CORS is left disabled (the server
-/// still starts; browsers on other origins are then blocked). With a rate limit this must
-/// be called inside a tokio runtime (it spawns the limiter cleanup task).
 pub fn build_app(state: AppState, cors_origin: &str, rate_limit: Option<RateLimit>) -> Router {
     let router = Router::new()
         .route("/classify", post(classify::classify))
@@ -73,14 +67,12 @@ pub fn build_app(state: AppState, cors_origin: &str, rate_limit: Option<RateLimi
     }
 }
 
-/// Finish `builder`, start the stale-entry cleanup task and wrap `router` in the governor layer.
 macro_rules! governed {
     ($router:expr, $builder:expr) => {{
         let config = $builder
             .finish()
             .expect("rate limit values are validated non-zero");
         let limiter = config.limiter().clone();
-        // Periodically drop stale per-IP entries so the limiter map cannot grow without bound.
         tokio::spawn(async move {
             let mut ticker = tokio::time::interval(LIMITER_CLEANUP_INTERVAL);
             loop {
@@ -92,7 +84,6 @@ macro_rules! governed {
     }};
 }
 
-/// Wrap `router` in a per-IP governor layer built from `limit`.
 fn with_rate_limit(router: Router, limit: RateLimit) -> Router {
     let replenish_ms = (1000 / u64::from(limit.per_sec.max(1))).max(1);
     let mut builder = GovernorConfigBuilder::default();

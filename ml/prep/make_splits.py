@@ -1,13 +1,3 @@
-"""Cap images per class, balance B3 sub-types, and split train/val/test.
-
-Usage (from Code/), after build_manifest:
-    python -m ml.prep.make_splits [--cap 2000] [--seed 42]
-
-Reads ml/data/manifest.csv (only status == keep) and writes ml/data/splits.csv
-with the manifest columns plus `subtype` and `split` (train | val | test).
-Splitting is stratified per class (and per B3 sub-type) with exact counts.
-"""
-
 import argparse
 
 import numpy as np
@@ -21,7 +11,6 @@ DEFAULT_CAP = 2000
 DEFAULT_SEED = 42
 DEFAULT_RATIOS = (0.70, 0.15, 0.15)
 SPLIT_NAMES = ("train", "val", "test")
-# B3 is dominated by lamps / e-waste from one source; the quota keeps batteries represented.
 DEFAULT_B3_QUOTA = {"battery": 700, "light_bulbs": 650, "e_waste": 650}
 
 
@@ -30,11 +19,6 @@ def b3_subtype(original_class: str) -> str:
 
 
 def select_capped(df: pd.DataFrame, cap: int, b3_quota: dict[str, int], seed: int) -> pd.DataFrame:
-    """Deterministic random subset.
-
-    B3 with a quota: at most quota[subtype] per sub-type. Every other class
-    (and B3 without a quota): at most `cap` images. Input is not modified.
-    """
     out = df.assign(subtype=np.where(df["class"] == "b3", df["original_class"].map(b3_subtype), ""))
     use_quota = (out["class"] == "b3") & bool(b3_quota)
     keys = np.where(use_quota, "b3/" + out["subtype"], out["class"])
@@ -47,7 +31,6 @@ def select_capped(df: pd.DataFrame, cap: int, b3_quota: dict[str, int], seed: in
 
 
 def stratified_split(df: pd.DataFrame, ratios: tuple[float, float, float], seed: int) -> pd.DataFrame:
-    """Assign train/val/test with exact per-stratum counts (stratum = class + subtype)."""
     if len(ratios) != 3 or not np.isclose(sum(ratios), 1.0):
         raise ValueError(f"ratios must be 3 values summing to 1, got {ratios}")
     subtype = df["subtype"] if "subtype" in df else ""

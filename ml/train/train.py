@@ -1,12 +1,3 @@
-"""Fine-tune MobileNetV3-Large / EfficientNet-B0 on the packed dataset and export ONNX.
-
-Usage (Kaggle, from the cloned Code/ folder):
-    python -m ml.train.train --data /kaggle/input/smart-waste-sorting-v1 --out /kaggle/working/run1
-    python -m ml.train.train ... --limit 64 --epochs 1      # quick smoke test
-
-Outputs in --out: best.pt, model.onnx, labels.json, metrics.json, history.csv, confusion_matrix.csv
-"""
-
 import argparse
 import json
 import random
@@ -78,7 +69,6 @@ def build_model(name: str, num_classes: int, pretrained: bool = True) -> nn.Modu
 
 
 def run_epoch(model, loader, device, criterion, optimizer=None, scaler=None):
-    """One pass over `loader`; trains when an optimizer is given. Returns (loss, y_true, y_pred)."""
     training = optimizer is not None
     model.train(training)
     total_loss, targets, preds = 0.0, [], []
@@ -121,7 +111,6 @@ def make_loaders(data: Path, args) -> dict[str, DataLoader]:
 
 
 def fit(model, loaders, device, args, out: Path) -> list[dict]:
-    """Train with early stopping on validation macro F1; best weights saved to out/best.pt."""
     counts = np.bincount(loaders["train"].dataset.labels, minlength=len(CLASSES))
     weight = torch.tensor(class_weights(counts), dtype=torch.float32, device=device)
     criterion = nn.CrossEntropyLoss(weight=weight, label_smoothing=LABEL_SMOOTHING)
@@ -159,7 +148,7 @@ def export_onnx(model: nn.Module, path: Path) -> None:
                   dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}})
     try:
         torch.onnx.export(model, dummy, str(path), dynamo=False, **kwargs)
-    except TypeError:  # torch < 2.5 has no `dynamo` argument
+    except TypeError:
         torch.onnx.export(model, dummy, str(path), **kwargs)
 
 

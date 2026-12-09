@@ -1,7 +1,6 @@
 interface Props {
   state: "checking" | "gave_up";
   onRetry: () => void;
-  /** Render in normal flow (e.g. above page content) instead of overlaying the parent. */
   inFlow?: boolean;
 }
 

@@ -11,7 +11,6 @@ export function Onboarding({ cameraLive, onStart }: Props) {
   const startRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Move focus into the dialog: heading on open, then the start button once it can be used.
   useEffect(() => {
     (cameraLive ? startRef : headingRef).current?.focus();
   }, [cameraLive]);

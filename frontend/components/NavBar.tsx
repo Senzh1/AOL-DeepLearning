@@ -6,7 +6,6 @@ import type { ComponentType, SVGProps } from "react";
 import { CameraIcon, ChartIcon, FormIcon } from "@/components/ui/icons";
 
 interface Props {
-  /** Defaults to the build-time env value; overridable for tests. */
   susFormUrl?: string;
 }
 

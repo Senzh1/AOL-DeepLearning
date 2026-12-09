@@ -8,7 +8,6 @@ export interface DetectorConfig {
   bgAlpha: number;
 }
 
-// Starting values; tuned against a real webcam by the project owner.
 export const DEFAULT_DETECTOR: DetectorConfig = {
   presenceThreshold: 18,
   stableThreshold: 6,
@@ -47,7 +46,6 @@ export function lock(s: DetectorState, now: number): DetectorState {
   return { ...s, phase: "locked", since: now };
 }
 
-// Kept as floats: rounding to integers would stall slow drift (a +0.4 step rounds away).
 function blend(bg: Float32Array, frame: Uint8Array, alpha: number): Float32Array {
   const out = new Float32Array(bg.length);
   for (let i = 0; i < bg.length; i++) out[i] = bg[i] * (1 - alpha) + frame[i] * alpha;

@@ -1,4 +1,3 @@
-//! API error type mapped to status codes and the envelope.
 
 use axum::extract::{FromRequest, Request};
 use axum::http::StatusCode;
@@ -77,7 +76,6 @@ impl From<anyhow::Error> for AppError {
     }
 }
 
-/// JSON extractor whose rejections use the envelope (422).
 pub struct ApiJson<T>(pub T);
 
 impl<S, T> FromRequest<S> for ApiJson<T>

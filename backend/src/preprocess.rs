@@ -1,13 +1,10 @@
-//! Image preprocessing that reproduces the Python/PIL training pipeline.
 
 use crate::labels::Labels;
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, RgbImage};
 use std::io::Cursor;
 
-/// Maximum decoded width/height accepted.
 const MAX_DIMENSION: u32 = 8000;
-/// Maximum long/short side ratio accepted (bounds resize buffer size).
 const MAX_ASPECT_RATIO: u32 = 20;
 
 #[derive(Debug, thiserror::Error)]
@@ -27,7 +24,6 @@ fn map_image_error(e: image::ImageError) -> PreprocessError {
     }
 }
 
-/// Decode JPEG/PNG/WebP bytes into RGB8, applying EXIF orientation.
 pub fn load_image(bytes: &[u8]) -> Result<RgbImage, PreprocessError> {
     let mut reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
@@ -56,12 +52,10 @@ pub fn load_image(bytes: &[u8]) -> Result<RgbImage, PreprocessError> {
     Ok(rgb)
 }
 
-/// Scale `long` by `target / short`, rounding half to even (Python `round`).
 fn scaled_round(long: u32, target: u32, short: u32) -> u32 {
     (long as f64 * target as f64 / short as f64).round_ties_even() as u32
 }
 
-/// Scale `long` by `target / short`, flooring.
 fn scaled_floor(long: u32, target: u32, short: u32) -> u32 {
     (long as f64 * target as f64 / short as f64).floor() as u32
 }
@@ -70,7 +64,6 @@ fn resize_to(img: &RgbImage, w: u32, h: u32, filter: FilterType) -> RgbImage {
     imageops::resize(img, w.max(1), h.max(1), filter)
 }
 
-/// Dimensions after scaling so the short side equals `target`.
 fn target_dims(w: u32, h: u32, target: u32, long_side: fn(u32, u32, u32) -> u32) -> (u32, u32) {
     if w <= h {
         (target, long_side(h, target, w))
@@ -79,8 +72,6 @@ fn target_dims(w: u32, h: u32, target: u32, long_side: fn(u32, u32, u32) -> u32)
     }
 }
 
-/// Two-stage resize: Lanczos3 when the short side exceeds `target`, then
-/// bilinear when the short side still differs from `target`.
 pub fn resize_short_side(img: &RgbImage, target: u32) -> RgbImage {
     let short = img.width().min(img.height());
     let stage1 = if short > target {
@@ -107,7 +98,6 @@ pub fn center_crop(img: &RgbImage, size: u32) -> RgbImage {
     imageops::crop_imm(img, x, y, size, size).to_image()
 }
 
-/// CHW f32 tensor: `(pixel / 255 - mean) / std` per channel.
 pub fn to_tensor(img: &RgbImage, labels: &Labels) -> Vec<f32> {
     let (w, h) = (img.width() as usize, img.height() as usize);
     let plane = w * h;
@@ -126,7 +116,6 @@ pub fn preprocess(img: &RgbImage, labels: &Labels) -> Vec<f32> {
     to_tensor(&cropped, labels)
 }
 
-/// Downscale (never upscale) so the short side is at most `max_short`.
 pub fn shrink_for_storage(img: &RgbImage, max_short: u32) -> RgbImage {
     let short = img.width().min(img.height());
     if short <= max_short {

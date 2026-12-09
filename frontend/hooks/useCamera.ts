@@ -22,7 +22,6 @@ function stopStream(stream: MediaStream | null) {
 export function useCamera(): UseCamera {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  // Incremented on every start() and on cleanup; a stale attempt must not claim its stream.
   const attemptRef = useRef(0);
   const [status, setStatus] = useState<CameraStatus>("idle");
 
@@ -69,7 +68,6 @@ export function useCamera(): UseCamera {
   }, [release]);
 
   useEffect(() => {
-    // Camera permission is an external system; starting it on mount is intentional.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void start();
     const attempts = attemptRef;

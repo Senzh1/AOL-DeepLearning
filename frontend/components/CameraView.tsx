@@ -5,16 +5,13 @@ import type { Kategori } from "@/lib/types";
 
 export interface ZoneLabel {
   text: string;
-  /** null = the model is unsure; the tag is drawn in the warning color. */
   kategori: Kategori | null;
 }
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
   phase?: Phase;
-  /** Increment to play a 150 ms white flash on the detection zone. */
   flashKey?: number;
-  /** Detection-style tag drawn above the zone, e.g. "plastik 0.92". */
   label?: ZoneLabel | null;
 }
 
@@ -34,8 +31,6 @@ const PHASE_TEXT: Record<Phase, string> = {
 
 const CORNER = "absolute h-4 w-4 border-white";
 
-// The container takes the video's own aspect ratio (no object-cover cropping or letterboxing),
-// so percentage-based overlay coordinates map exactly onto the frame used by zoneRect().
 export function CameraView({ videoRef, phase = "uncalibrated", flashKey = 0, label = null }: Props) {
   return (
     <div className="relative overflow-hidden rounded-[10px] bg-neutral-900">

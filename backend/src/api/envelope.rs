@@ -1,4 +1,3 @@
-//! Uniform JSON envelope `{success, data, error}`.
 
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -12,7 +11,6 @@ struct Envelope<T: Serialize> {
     error: Option<String>,
 }
 
-/// 200 response wrapping `data`.
 pub struct Success<T: Serialize>(pub T);
 
 impl<T: Serialize> IntoResponse for Success<T> {

@@ -17,8 +17,6 @@ pub struct Thresholds {
     pub b3_alert: f32,
 }
 
-/// Per-IP rate limit. `trust_proxy` takes the client IP from forwarding headers
-/// (only safe behind a trusted proxy such as Render).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RateLimit {
     pub per_sec: u32,

@@ -53,7 +53,6 @@ describe("detector", () => {
   });
 
   it("slow_light_drift_adapts", () => {
-    // ~+0.75 gray level per 125 ms up to +50; a frozen background would leave `empty` (diff >= 18).
     const frames = Array.from({ length: 68 }, (_, i): [number, number] => [100 + Math.floor(i * 0.75), i * 125]);
     const { state, captures } = run(calibrated(), frames);
     expect(state.phase).toBe("empty");

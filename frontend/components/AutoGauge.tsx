@@ -1,5 +1,4 @@
 interface Props {
-  /** Share of photos the model sorted without asking the user, 0–100. */
   pct: number;
   total: number;
 }

@@ -1,5 +1,3 @@
-"""Perceptual-hash based duplicate detection across datasets."""
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -7,7 +5,7 @@ import imagehash
 import numpy as np
 from PIL import Image
 
-DRAFT_SIZE = (64, 64)  # JPEG decode shortcut; phash downsamples to 32x32 anyway
+DRAFT_SIZE = (64, 64)
 
 
 @dataclass(frozen=True)
@@ -20,29 +18,23 @@ class HashResult:
 
 @dataclass(frozen=True)
 class DedupResult:
-    keep: np.ndarray  # bool: representative and not in a label conflict
-    dup_of: np.ndarray  # int: index of the representative, -1 if itself a representative
-    conflict: np.ndarray  # bool: its duplicate group contains different labels
+    keep: np.ndarray
+    dup_of: np.ndarray
+    conflict: np.ndarray
 
 
 def compute_phash(path: Path) -> HashResult:
-    """64-bit perceptual hash plus original size; errors are returned, not raised."""
     try:
         with Image.open(path) as img:
             width, height = img.size
             img.draft("RGB", DRAFT_SIZE)
             value = int(str(imagehash.phash(img.convert("RGB"))), 16)
         return HashResult(value, width, height, None)
-    except Exception as exc:  # corrupt/truncated/unsupported file
+    except Exception as exc:
         return HashResult(None, None, None, f"{type(exc).__name__}: {exc}")
 
 
 def group_duplicates(hashes: np.ndarray, labels: list[str], threshold: int) -> DedupResult:
-    """Greedy grouping: each image joins the first earlier image within `threshold` bits.
-
-    Input order is the priority order, so the first image of a group is kept.
-    Groups whose members carry different labels are all marked as conflicts.
-    """
     hashes = np.asarray(hashes, dtype=np.uint64)
     n = hashes.size
     dup_of = np.full(n, -1, dtype=np.int64)

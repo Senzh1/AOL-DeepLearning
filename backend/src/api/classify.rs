@@ -17,7 +17,6 @@ use crate::preprocess::{load_image, preprocess};
 
 const IMAGE_FIELD: &str = "image";
 
-/// Serializes `(class, p)` pairs as a JSON object in order, keeping f32 precision.
 struct OrderedProbs(Vec<(String, f32)>);
 
 impl Serialize for OrderedProbs {
@@ -60,7 +59,6 @@ async fn read_image_field(mut mp: Multipart) -> Result<Vec<u8>, AppError> {
     Err(AppError::BadRequest("missing field \"image\"".into()))
 }
 
-/// Best-effort removal of a saved photo whose event could not be stored.
 fn remove_orphan_photo(s: &AppState, foto_path: Option<&str>) {
     let Some(rel) = foto_path else { return };
     if let Err(e) = std::fs::remove_file(s.data_dir.join(rel)) {
@@ -75,7 +73,6 @@ struct Outcome {
     elapsed_ms: u64,
 }
 
-/// CPU-bound pipeline: decode, preprocess, infer, decide, optionally store the photo.
 fn run_pipeline(s: &AppState, bytes: &[u8]) -> Result<Outcome, AppError> {
     let start = Instant::now();
     let img = load_image(bytes)?;

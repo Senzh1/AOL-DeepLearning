@@ -44,7 +44,6 @@ export const STATS = {
   peringatan_b3: 6,
 };
 
-/** Fulfills a route with the backend envelope and the CORS headers the cross-origin page needs. */
 export function respond(route: Route, data: unknown, status = 200) {
   const success = status < 400;
   return route.fulfill({
@@ -55,7 +54,6 @@ export function respond(route: Route, data: unknown, status = 200) {
   });
 }
 
-/** Mocks one backend endpoint; answers CORS preflights itself and passes real requests to `handler`. */
 export async function mockApi(page: Page, path: string, handler: (route: Route) => unknown) {
   await page.route(`${API}${path}`, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
@@ -63,10 +61,6 @@ export async function mockApi(page: Page, path: string, handler: (route: Route) 
   });
 }
 
-/**
- * Resolves once the fake webcam shows the plain background in the detection zone (the fixture
- * loops plain -> dark square -> plain), so calibration never captures the square as background.
- */
 export async function waitForPlainZone(page: Page) {
   await page.waitForFunction(() => {
     const video = document.querySelector("video");
@@ -76,7 +70,6 @@ export async function waitForPlainZone(page: Page) {
     canvas.height = 1;
     const ctx = canvas.getContext("2d");
     if (!ctx) return false;
-    // Center of the zone: x = W/2, y = H - 0.05H - 0.225H.
     ctx.drawImage(video, video.videoWidth / 2, video.videoHeight * 0.725, 1, 1, 0, 0, 1, 1);
     return ctx.getImageData(0, 0, 1, 1).data[0] > 150;
   });
