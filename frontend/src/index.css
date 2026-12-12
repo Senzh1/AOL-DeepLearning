@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+
+  --color-canvas: #f6f5f2;
+  --color-surface: #ffffff;
+  --color-sunken: #efede8;
+  --color-line: #e2dfd8;
+  --color-line-strong: #c9c5bb;
+  --color-ink: #1d2128;
+  --color-ink-soft: #3d434d;
+  --color-muted: #5e646e;
+  --color-primary: #1f2a37;
+  --color-primary-hover: #2d3b4c;
+
+  --color-aman-50: #edf7f1;
+  --color-aman-500: #2f9e5f;
+  --color-aman-700: #1d6b3f;
+  --color-waspada-50: #fdf4e3;
+  --color-waspada-500: #d48a1a;
+  --color-waspada-700: #8a5208;
+  --color-alarm-50: #fdecea;
+  --color-alarm-500: #d92d20;
+  --color-alarm-700: #a8231a;
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  --shadow-raised: 0 1px 2px rgb(29 33 40 / 0.06), 0 1px 1px rgb(29 33 40 / 0.04);
+  --shadow-overlay: 0 12px 32px rgb(29 33 40 / 0.16), 0 2px 6px rgb(29 33 40 / 0.08);
+  --shadow-alarm: 0 0 0 3px rgb(217 45 32 / 0.25), 0 0 24px rgb(217 45 32 / 0.35);
+
+  --animate-alarm-pulse: alarm-pulse 1.6s ease-out infinite;
+  --animate-toast-in: toast-in 200ms ease-out;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+
+  @keyframes alarm-pulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgb(217 45 32 / 0.25), 0 0 18px rgb(217 45 32 / 0.25); }
+    50% { box-shadow: 0 0 0 3px rgb(217 45 32 / 0.45), 0 0 30px rgb(217 45 32 / 0.45); }
+  }
+
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes shimmer {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+}
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--color-line-strong);
+  border-radius: 8px;
+  border: 2px solid var(--color-canvas);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
