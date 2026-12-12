@@ -1,39 +1,31 @@
-FROM rust:1-trixie AS build
+FROM python:3.12-slim
 
-WORKDIR /src
-
-COPY backend/ ./backend/
-
-WORKDIR /src/backend
-
-RUN cargo build --release --locked
-
-RUN mkdir -p /out/lib && cp target/release/waste_backend /out/ \
-    && (find target/release -maxdepth 1 -name 'libonnxruntime*.so*' -exec cp -a {} /out/lib/ \; || true)
-
-FROM debian:trixie-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PORT=8000 \
+    MODEL_PATH=/app/models/best.onnx \
+    DATA_DIR=/app/backend_data \
+    SAMPLES_DIR=/app/samples \
+    YOLO_CONFIG_DIR=/tmp/ultralytics
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 \
+    && apt-get install -y --no-install-recommends libglib2.0-0 libgomp1 \
     && rm -rf /var/lib/apt/lists/*
-
-    RUN useradd --system --create-home --uid 10001 app \
-    && mkdir -p /app/model /app/data \
-    && curl -fL -o /app/model/model.onnx https://github.com/Senzh1/AOL-DeepLearning/releases/download/model-mnv3-v1/model.onnx \
-    && echo "379ea1cbcfee2b76cb5a66fb80a4547e18294ef1fce8680fce729487c1d6c4eb  /app/model/model.onnx" | sha256sum -c -
-
-        COPY ml/models/mnv3_v1/labels.json /app/model/labels.json
-
-COPY --from=build /out/waste_backend /app/waste_backend
-
-COPY --from=build /out/lib/ /usr/local/lib/
-
-RUN ldconfig && chown -R app:app /app/data
-
-ENV HOST=0.0.0.0 MODEL_DIR=/app/model DATA_DIR=/app/data TRUST_PROXY=true
-
-USER app
 
 WORKDIR /app
 
-CMD ["/app/waste_backend"]
+RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+COPY backend/requirements.txt backend/requirements.txt
+RUN pip install -r backend/requirements.txt \
+    && pip uninstall -y opencv-python \
+    && pip install --force-reinstall --no-deps "opencv-python-headless>=4.9"
+
+COPY ml ml
+COPY backend backend
+RUN mkdir -p models samples backend_data
+
+EXPOSE 8000
+
+CMD ["sh", "-c", "uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
