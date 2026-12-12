@@ -37,3 +37,13 @@ frontend/coverage/
 frontend/test-results/
 frontend/playwright-report/
 frontend/e2e/fixtures/*.y4m
+
+# Smoke detection
+data/
+runs/
+kaggle_job/build/
+backend_data/
+samples/
+models/
+*.mp4
+*.avi
