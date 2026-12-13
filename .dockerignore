@@ -1,0 +1,12 @@
+*
+!ml/
+!backend/
+ml/data/
+ml/runs/
+backend/tests/
+backend_data/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/*.pt
+**/*.onnx
