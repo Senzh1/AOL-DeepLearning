@@ -139,6 +139,8 @@ def test_rider_flags():
 
 
 def test_evidence_box_expands_and_clips():
-    assert evidence_box((100.0, 100.0, 120.0, 120.0), 1000, 1000) == (60, 80, 160, 240)
+    assert evidence_box((100.0, 100.0, 120.0, 120.0), 1000, 1000) == (0, 70, 220, 370)
+    assert evidence_box((500.0, 500.0, 560.0, 560.0), 1000, 1000) == (380, 410, 680, 890)
+    assert evidence_box((990.0, 990.0, 1000.0, 1000.0), 1000, 1000) == (780, 700, 1000, 1000)
     assert evidence_box((0.0, 0.0, 20.0, 20.0), 50, 50) == (0, 0, 50, 50)
     assert evidence_box((10.0, 10.0, 10.0, 10.0), 1, 1) == (0, 0, 1, 1)

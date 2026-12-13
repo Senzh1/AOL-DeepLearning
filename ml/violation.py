@@ -27,7 +27,7 @@ class Detection:
 
 @dataclass(frozen=True)
 class ViolationConfig:
-    conf: float = 0.4
+    conf: float = 0.25
     window: int = 6
     min_hits: int = 3
     max_missed: int = 4
@@ -108,13 +108,18 @@ def rider_flags(detections: list[Detection], motorcycles: list[Box]) -> list[boo
     return [any(is_rider(d.box, m) for m in motorcycles) for d in detections]
 
 
-def evidence_box(head: Box, width: int, height: int) -> tuple[int, int, int, int]:
+def evidence_box(
+    head: Box, width: int, height: int, min_width: int = 220, min_height: int = 300
+) -> tuple[int, int, int, int]:
     x1, y1, x2, y2 = head
     w, h = max(x2 - x1, 1.0), max(y2 - y1, 1.0)
-    left = int(max(0, x1 - 2.0 * w))
-    right = int(min(width, x2 + 2.0 * w))
-    top = int(max(0, y1 - 1.0 * h))
-    bottom = int(min(height, y2 + 6.0 * h))
+    crop_w = min(width, max(5.0 * w, min_width))
+    crop_h = min(height, max(8.0 * h, min_height))
+    cx = (x1 + x2) / 2
+    left = min(max(0.0, cx - crop_w / 2), width - crop_w)
+    top = min(max(0.0, y1 - 1.5 * h), height - crop_h)
+    left, top = int(max(0.0, left)), int(max(0.0, top))
+    right, bottom = int(min(width, left + crop_w)), int(min(height, top + crop_h))
     if right - left < 2 or bottom - top < 2:
         return 0, 0, width, height
     return left, top, right, bottom

@@ -144,7 +144,7 @@ def run(
     rider_model=None,
     out: Path | None = None,
     evidence_dir: Path | None = None,
-    conf: float = 0.4,
+    conf: float = 0.25,
     imgsz: int = 1280,
     fps: float = 2.0,
     window: int = 6,
@@ -251,10 +251,10 @@ def parse_args(argv=None):
     parser.add_argument("--weights", required=True)
     parser.add_argument("--source", required=True)
     parser.add_argument("--rider-weights", default="yolo11n.pt")
-    parser.add_argument("--no-rider-filter", action="store_true")
+    parser.add_argument("--rider-filter", action="store_true")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--evidence", type=Path)
-    parser.add_argument("--conf", type=float, default=0.4)
+    parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--imgsz", type=int, default=1280)
     parser.add_argument("--fps", type=float, default=2.0)
     parser.add_argument("--window", type=int, default=6)
@@ -270,7 +270,7 @@ def main(argv=None) -> dict:
     from ultralytics import YOLO
 
     model = YOLO(args.weights, task="detect")
-    rider_model = None if args.no_rider_filter else YOLO(args.rider_weights, task="detect")
+    rider_model = YOLO(args.rider_weights, task="detect") if args.rider_filter else None
     summary = run(
         model,
         parse_source(args.source),

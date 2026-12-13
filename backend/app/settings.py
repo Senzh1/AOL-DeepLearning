@@ -15,13 +15,13 @@ FALSE_VALUES = frozenset({"0", "false", "no", "off"})
 @dataclass(frozen=True)
 class Settings:
     model_path: str = "models/best.onnx"
-    conf: float = 0.4
+    conf: float = 0.25
     imgsz: int = 1280
     track_window: int = 6
     track_min_hits: int = 3
     track_max_missed: int = 4
     target_fps: float = 2.0
-    rider_filter: bool = True
+    rider_filter: bool = False
     rider_model: str = "yolo11n.pt"
     rider_conf: float = 0.25
     data_dir: Path = Path("backend_data")

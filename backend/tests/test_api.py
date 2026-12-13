@@ -225,8 +225,8 @@ def test_settings_validation():
     settings = load_settings({"CONF": "0.5", "CORS_ORIGIN": "http://a.test, https://b.test", "TARGET_FPS": "2"})
     assert settings.conf == 0.5
     assert settings.cors_origins == ["http://a.test", "https://b.test"]
-    assert settings.rider_filter is True
-    assert load_settings({"RIDER_FILTER": "0"}).rider_filter is False
+    assert settings.rider_filter is False
+    assert load_settings({"RIDER_FILTER": "1"}).rider_filter is True
     for env in ({"CONF": "abc"}, {"TRACK_MIN_HITS": "20"}, {"RIDER_FILTER": "mungkin"}, {"IMGSZ": "100"}, {"TARGET_FPS": "0"}):
         try:
             load_settings(env)

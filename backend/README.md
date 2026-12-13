@@ -6,7 +6,7 @@ Server FastAPI yang membaca video CCTV jalan raya, mendeteksi kepala pengendara 
 
 1. Frame diambil dari kamera sesuai `TARGET_FPS`.
 2. Model helm mendeteksi kepala `helm` dan `no_helm`.
-3. Filter pengendara: model YOLO11n COCO mendeteksi sepeda motor, kepala hanya dihitung jika posisinya berada di atas sepeda motor.
+3. Filter pengendara (opsional, `RIDER_FILTER=true`): model YOLO11n COCO mendeteksi sepeda motor, kepala hanya dihitung jika posisinya berada di atas sepeda motor. Secara bawaan filter ini mati karena model COCO hampir tidak menemukan sepeda motor pada rekaman CCTV dataset (domain berbeda). Model helm sendiri dilatih hanya dengan label kepala pengendara, sehingga pejalan kaki pada dataset tidak diberi label.
 4. Tracker mencocokkan kepala antar frame. Pelanggaran dikonfirmasi jika kepala yang sama terlihat tanpa helm minimal `TRACK_MIN_HITS` kali dalam `TRACK_WINDOW` frame terakhir.
 5. Pelanggaran disimpan ke SQLite dengan status `baru`, dikirim lewat WebSocket, dan menunggu verifikasi petugas.
 
@@ -39,13 +39,13 @@ Dokumentasi API interaktif tersedia di `http://localhost:8000/docs`.
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
 | `MODEL_PATH` | `models/best.onnx` | Jika tidak ada, dicoba `models/best.pt` |
-| `CONF` | `0.4` | Ambang confidence deteksi kepala |
+| `CONF` | `0.25` | Ambang confidence deteksi kepala (dipilih dari data validasi) |
 | `IMGSZ` | `1280` | Ukuran input model, harus sama dengan ukuran ekspor ONNX |
 | `TRACK_WINDOW` | `6` | Jumlah frame terakhir yang dinilai per pengendara |
 | `TRACK_MIN_HITS` | `3` | Minimal frame tanpa helm sebelum pelanggaran dicatat |
 | `TRACK_MAX_MISSED` | `4` | Frame hilang maksimal sebelum track dihapus |
 | `TARGET_FPS` | `2` | Frame yang diproses per detik per kamera |
-| `RIDER_FILTER` | `true` | Aktifkan filter pengendara motor |
+| `RIDER_FILTER` | `false` | Aktifkan filter pengendara motor berbasis YOLO11n COCO |
 | `RIDER_MODEL` | `yolo11n.pt` | Model COCO untuk mendeteksi sepeda motor |
 | `RIDER_CONF` | `0.25` | Ambang confidence sepeda motor |
 | `DATA_DIR` | `backend_data` | Lokasi `violations.db` dan folder `snapshots/` |
