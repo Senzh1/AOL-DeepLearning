@@ -1,0 +1,63 @@
+import type { Violation, ViolationStatus } from '../types/api'
+
+export const VIOLATION_STATUSES: ViolationStatus[] = ['baru', 'valid', 'ditolak']
+
+export const STATUS_LABEL: Record<ViolationStatus, string> = {
+  baru: 'Menunggu verifikasi',
+  valid: 'Sah',
+  ditolak: 'Ditolak',
+}
+
+export const STATUS_TEXT: Record<ViolationStatus, string> = {
+  baru: 'text-waspada-700',
+  valid: 'text-alarm-700',
+  ditolak: 'text-muted',
+}
+
+export const STATUS_GLYPH: Record<ViolationStatus, string> = {
+  baru: 'h-2.5 w-2.5 rotate-45 bg-waspada-500',
+  valid: 'h-2.5 w-2.5 bg-alarm-500',
+  ditolak: 'h-0.5 w-3 bg-muted',
+}
+
+export function isViolationStatus(value: unknown): value is ViolationStatus {
+  return value === 'baru' || value === 'valid' || value === 'ditolak'
+}
+
+export function normalizePlate(value: string): string {
+  return value
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trimStart()
+}
+
+const PLATE_PATTERN = /^[A-Z]{1,2} ?\d{1,4} ?[A-Z]{0,3}$/
+
+export function validatePlate(value: string): string | null {
+  const plate = normalizePlate(value).trim()
+  if (plate === '') return 'Nomor polisi wajib diisi sebelum tilang disahkan.'
+  if (!PLATE_PATTERN.test(plate)) return 'Format nomor polisi tidak dikenali. Contoh: B 1234 XYZ.'
+  return null
+}
+
+export function formatPlate(value: string): string {
+  const compact = normalizePlate(value).replace(/ /g, '')
+  const match = /^([A-Z]{1,2})(\d{1,4})([A-Z]{0,3})$/.exec(compact)
+  if (!match) return normalizePlate(value).trim()
+  return [match[1], match[2], match[3]].filter(Boolean).join(' ')
+}
+
+export function mergeViolation(list: Violation[], incoming: Violation, max = Infinity): Violation[] {
+  if (list.some((item) => item.id === incoming.id)) return list
+  return [incoming, ...list].slice(0, max)
+}
+
+export function replaceViolation(list: Violation[], updated: Violation): Violation[] {
+  return list.map((item) => (item.id === updated.id ? updated : item))
+}
+
+export function pageRange(offset: number, count: number, total: number): string {
+  if (total === 0 || count === 0) return `0 dari ${total}`
+  return `${offset + 1} sampai ${offset + count} dari ${total}`
+}
