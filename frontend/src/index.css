@@ -2,53 +2,100 @@
 
 @theme {
   --font-sans: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+  --font-display: "Barlow Semi Condensed", "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
 
-  --color-canvas: #f6f5f2;
-  --color-surface: #ffffff;
-  --color-sunken: #efede8;
-  --color-line: #e2dfd8;
-  --color-line-strong: #c9c5bb;
-  --color-ink: #1d2128;
-  --color-ink-soft: #3d434d;
-  --color-muted: #5e646e;
-  --color-primary: #1f2a37;
-  --color-primary-hover: #2d3b4c;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.5625rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 1.953rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.441rem;
+  --text-3xl--line-height: 2.75rem;
+  --text-4xl: 3.052rem;
+  --text-4xl--line-height: 1;
 
-  --color-aman-50: #edf7f1;
-  --color-aman-500: #2f9e5f;
-  --color-aman-700: #1d6b3f;
-  --color-waspada-50: #fdf4e3;
-  --color-waspada-500: #d48a1a;
-  --color-waspada-700: #8a5208;
-  --color-alarm-50: #fdecea;
-  --color-alarm-500: #d92d20;
-  --color-alarm-700: #a8231a;
+  --color-canvas: oklch(0.975 0.007 225);
+  --color-surface: oklch(0.993 0.003 225);
+  --color-sunken: oklch(0.948 0.012 225);
+  --color-tint: oklch(0.915 0.03 225);
+  --color-line: oklch(0.895 0.014 225);
+  --color-line-strong: oklch(0.62 0.035 225);
+  --color-ink: oklch(0.24 0.03 225);
+  --color-ink-soft: oklch(0.36 0.026 225);
+  --color-muted: oklch(0.48 0.02 225);
+  --color-primary: oklch(0.42 0.075 225);
+  --color-primary-hover: oklch(0.36 0.075 225);
+  --color-primary-soft: oklch(0.86 0.045 225);
 
-  --radius-control: 6px;
-  --radius-panel: 10px;
+  --color-band: oklch(0.255 0.035 228);
+  --color-band-raised: oklch(0.32 0.035 228);
+  --color-band-line: oklch(0.38 0.03 228);
+  --color-band-ink: oklch(0.96 0.008 225);
+  --color-band-muted: oklch(0.78 0.02 225);
 
-  --shadow-raised: 0 1px 2px rgb(29 33 40 / 0.06), 0 1px 1px rgb(29 33 40 / 0.04);
-  --shadow-overlay: 0 12px 32px rgb(29 33 40 / 0.16), 0 2px 6px rgb(29 33 40 / 0.08);
-  --shadow-alarm: 0 0 0 3px rgb(217 45 32 / 0.25), 0 0 24px rgb(217 45 32 / 0.35);
+  --color-wall: oklch(0.215 0.02 228);
+  --color-wall-raised: oklch(0.265 0.022 228);
+  --color-wall-line: oklch(0.36 0.022 228);
+  --color-wall-ink: oklch(0.95 0.008 225);
+  --color-wall-muted: oklch(0.76 0.018 225);
 
-  --animate-alarm-pulse: alarm-pulse 1.6s ease-out infinite;
-  --animate-toast-in: toast-in 200ms ease-out;
-  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  --color-aman-tint: oklch(0.945 0.035 150);
+  --color-aman-line: oklch(0.62 0.1 150);
+  --color-aman-strong: oklch(0.43 0.085 150);
+  --color-aman-bright: oklch(0.84 0.1 150);
 
-  @keyframes alarm-pulse {
-    0%, 100% { box-shadow: 0 0 0 3px rgb(217 45 32 / 0.25), 0 0 18px rgb(217 45 32 / 0.25); }
-    50% { box-shadow: 0 0 0 3px rgb(217 45 32 / 0.45), 0 0 30px rgb(217 45 32 / 0.45); }
+  --color-waspada-tint: oklch(0.955 0.045 82);
+  --color-waspada-line: oklch(0.72 0.12 75);
+  --color-waspada-strong: oklch(0.47 0.09 65);
+  --color-waspada-bright: oklch(0.86 0.11 82);
+
+  --color-alarm-tint: oklch(0.948 0.03 25);
+  --color-alarm-soft: oklch(0.87 0.06 25);
+  --color-alarm-line: oklch(0.6 0.16 25);
+  --color-alarm-strong: oklch(0.47 0.15 25);
+  --color-alarm-fill: oklch(0.52 0.17 25);
+  --color-alarm-bright: oklch(0.78 0.12 25);
+
+  --radius-xs: 2px;
+  --radius-control: 4px;
+  --radius-panel: 8px;
+  --radius-sheet: 12px;
+
+  --shadow-raised: 0 1px 2px oklch(0.24 0.03 225 / 0.07), 0 1px 1px oklch(0.24 0.03 225 / 0.04);
+  --shadow-overlay: 0 14px 36px oklch(0.24 0.03 225 / 0.18), 0 2px 6px oklch(0.24 0.03 225 / 0.08);
+
+  --animate-alarm-beat: alarm-beat 1.4s ease-out infinite;
+  --animate-rise-in: rise-in 180ms ease-out;
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-skeleton: skeleton 1.4s ease-in-out 150ms infinite both;
+
+  @keyframes alarm-beat {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
   }
 
-  @keyframes toast-in {
-    from { opacity: 0; transform: translateY(8px); }
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
   }
 
-  @keyframes shimmer {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.55; }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes skeleton {
+    0% { opacity: 0; }
+    10%, 100% { opacity: 1; }
+    55% { opacity: 0.6; }
   }
 }
 
@@ -57,8 +104,7 @@ html {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-line-strong) transparent;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -82,13 +128,44 @@ body {
 
 *::-webkit-scrollbar-thumb {
   background: var(--color-line-strong);
-  border-radius: 8px;
-  border: 2px solid var(--color-canvas);
+  border-radius: 6px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+.scroll-wall {
+  scrollbar-color: var(--color-wall-line) transparent;
+}
+
+.scroll-wall::-webkit-scrollbar-thumb {
+  background: var(--color-wall-line);
+  background-clip: padding-box;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.on-dark :focus-visible {
+  outline-color: var(--color-band-ink);
+}
+
+dialog::backdrop {
+  background: oklch(0.2 0.03 228 / 0.55);
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+dialog[open] {
+  animation: dialog-in 160ms ease-out;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

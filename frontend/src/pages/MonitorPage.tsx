@@ -1,69 +1,62 @@
 import { useMemo, useState } from 'react'
 import { AddCameraDialog } from '../components/AddCameraDialog'
 import { CameraEmptyState } from '../components/CameraEmptyState'
-import { CameraTile } from '../components/CameraTile'
-import { CameraTileSkeleton } from '../components/CameraTileSkeleton'
-import { Dialog } from '../components/Dialog'
+import { CameraViewer } from '../components/CameraViewer'
+import { CameraWall } from '../components/CameraWall'
+import { CameraWallSkeleton } from '../components/CameraWallSkeleton'
 import { ErrorState } from '../components/ErrorState'
+import { MonitorSummary } from '../components/MonitorSummary'
 import { PageHeader } from '../components/PageHeader'
-import { RecentViolations } from '../components/RecentViolations'
+import { RemoveCameraDialog } from '../components/RemoveCameraDialog'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { Switch } from '../components/Switch'
+import { VerificationQueue } from '../components/VerificationQueue'
 import { ViolationDialog } from '../components/ViolationDialog'
 import { useCameras } from '../hooks/useCameras'
 import { useLive } from '../hooks/useLive'
 import { useRecentViolations } from '../hooks/useRecentViolations'
-import { useToast } from '../hooks/useToast'
-import { api, errorMessage } from '../lib/api'
+import { useStoredChoice } from '../hooks/useStoredChoice'
+import { errorMessage } from '../lib/api'
+import { QUEUE_SIZE, WALL_COLUMN_OPTIONS, WALL_COLUMNS_KEY } from '../lib/constants'
 import { buttonClass } from '../lib/ui'
 import { replaceViolation } from '../lib/violations'
-import type { Camera, Level, Violation } from '../types/api'
+import type { Camera, Violation } from '../types/api'
+import type { WallColumns } from '../types/ui'
+
+const COLUMN_VALUES = WALL_COLUMN_OPTIONS.map((option) => option.value)
 
 export function MonitorPage() {
   const cameras = useCameras(5000)
-  const recent = useRecentViolations(8)
+  const queue = useRecentViolations(QUEUE_SIZE, 'baru')
   const live = useLive()
-  const { push } = useToast()
+  const [columns, setColumns] = useStoredChoice<WallColumns>(WALL_COLUMNS_KEY, COLUMN_VALUES, '2')
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Camera | null>(null)
-  const [deleting, setDeleting] = useState(false)
   const [selected, setSelected] = useState<Violation | null>(null)
+  const [watching, setWatching] = useState<Camera | null>(null)
 
   const list = useMemo(() => cameras.data ?? [], [cameras.data])
-
-  const counts = useMemo(() => {
-    const result: Record<Level, number> = { aman: 0, waspada: 0, pelanggaran: 0 }
-    for (const camera of list) {
-      const level = live.statuses[String(camera.id)]?.level ?? camera.level
-      result[level] = (result[level] ?? 0) + 1
-    }
-    return result
-  }, [list, live.statuses])
-
-  const confirmRemove = async () => {
-    if (!removing) return
-    setDeleting(true)
-    try {
-      await api.deleteCamera(removing.id)
-      cameras.setData((current) => current?.filter((camera) => camera.id !== removing.id))
-      push({ tone: 'success', title: `Kamera ${removing.name} dihapus` })
-      setRemoving(null)
-    } catch (error) {
-      push({ tone: 'error', title: 'Kamera gagal dihapus', description: errorMessage(error) })
-    } finally {
-      setDeleting(false)
-    }
-  }
-
   const showError = Boolean(cameras.error)
   const firstLoad = cameras.loading && cameras.data === undefined
+
+  const handleUpdated = (updated: Violation) => {
+    queue.setData((current) => {
+      if (!current) return current
+      if (updated.status === 'baru') return { ...current, items: replaceViolation(current.items, updated) }
+      const items = current.items.filter((item) => item.id !== updated.id)
+      return { items, total: Math.max(0, current.total - (items.length < current.items.length ? 1 : 0)) }
+    })
+    queue.refresh()
+  }
 
   return (
     <>
       <PageHeader
         title="Monitor"
-        description="Siaran langsung setiap kamera. Pengendara tanpa helm ditandai otomatis dan masuk ke antrean verifikasi petugas."
+        description="Siaran langsung semua kamera. Pengendara tanpa helm ditandai otomatis lalu masuk antrean verifikasi petugas."
         actions={
           <>
+            <SegmentedControl label="Kolom" value={columns} options={WALL_COLUMN_OPTIONS} onChange={setColumns} />
             <Switch
               checked={live.soundEnabled}
               onChange={live.setSoundEnabled}
@@ -77,48 +70,27 @@ export function MonitorPage() {
         }
       />
 
-      {list.length > 0 ? (
-        <p className="mb-5 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm text-ink-soft" aria-live="polite">
-          {counts.pelanggaran > 0 ? (
-            <span className="text-base font-semibold text-alarm-700">{counts.pelanggaran} kamera sedang merekam pelanggaran</span>
-          ) : (
-            <span className="text-base font-semibold text-aman-700">Tidak ada pelanggaran saat ini</span>
-          )}
-          <span>{list.length} kamera dipantau</span>
-          {counts.waspada > 0 ? <span className="text-waspada-700">{counts.waspada} waspada</span> : null}
-        </p>
-      ) : null}
+      {list.length > 0 ? <MonitorSummary cameras={list} statuses={live.statuses} pending={queue.data?.total} /> : null}
 
       {showError ? (
         <div className="mb-5">
           <ErrorState
             compact={list.length > 0}
-            message={list.length > 0 ? `Data kamera terakhir ditampilkan. ${errorMessage(cameras.error)}` : errorMessage(cameras.error)}
+            message={list.length > 0 ? `Data kamera terakhir tetap ditampilkan. ${errorMessage(cameras.error)}` : errorMessage(cameras.error)}
             onRetry={cameras.refresh}
             retrying={cameras.loading}
           />
         </div>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div>
-          {firstLoad ? (
-            <div className="grid gap-5 md:grid-cols-2" aria-busy="true" aria-label="Memuat kamera">
-              <CameraTileSkeleton />
-              <CameraTileSkeleton />
-            </div>
-          ) : list.length === 0 && !showError ? (
-            <CameraEmptyState onAdd={() => setAdding(true)} />
-          ) : (
-            <div className="grid gap-5 md:grid-cols-2">
-              {list.map((camera) => (
-                <CameraTile key={String(camera.id)} camera={camera} live={live.statuses[String(camera.id)]} onRemove={setRemoving} />
-              ))}
-            </div>
-          )}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0">
+          {firstLoad ? <CameraWallSkeleton columns={columns} /> : null}
+          {!firstLoad && list.length === 0 && !showError ? <CameraEmptyState onAdd={() => setAdding(true)} /> : null}
+          {list.length > 0 ? <CameraWall cameras={list} statuses={live.statuses} columns={columns} onOpen={setWatching} onRemove={setRemoving} /> : null}
         </div>
-        <aside className="xl:sticky xl:top-24 xl:self-start">
-          <RecentViolations data={recent.data} loading={recent.loading} error={recent.error} onOpen={setSelected} />
+        <aside className="xl:sticky xl:top-20 xl:self-start">
+          <VerificationQueue data={queue.data} loading={queue.loading} error={queue.error} onOpen={setSelected} />
         </aside>
       </div>
 
@@ -127,40 +99,19 @@ export function MonitorPage() {
         onClose={() => setAdding(false)}
         onCreated={(camera) => {
           cameras.setData((current) => [...(current ?? []).filter((item) => item.id !== camera.id), camera])
-          push({ tone: 'success', title: `Kamera ${camera.name} ditambahkan` })
           cameras.refresh()
         }}
       />
 
-      <ViolationDialog
-        key={selected?.id ?? 'kosong'}
-        violation={selected}
-        onClose={() => setSelected(null)}
-        onUpdated={(updated) =>
-          recent.setData((current) => (current ? { ...current, items: replaceViolation(current.items, updated) } : current))
-        }
+      <CameraViewer camera={watching} live={watching ? live.statuses[String(watching.id)] : undefined} onClose={() => setWatching(null)} />
+
+      <RemoveCameraDialog
+        camera={removing}
+        onClose={() => setRemoving(null)}
+        onRemoved={(camera) => cameras.setData((current) => current?.filter((item) => item.id !== camera.id))}
       />
 
-      <Dialog
-        open={removing !== null}
-        onClose={() => (deleting ? undefined : setRemoving(null))}
-        title="Hapus kamera"
-        footer={
-          <>
-            <button type="button" className={buttonClass('secondary')} onClick={() => setRemoving(null)} disabled={deleting}>
-              Batal
-            </button>
-            <button type="button" className={buttonClass('danger')} onClick={confirmRemove} disabled={deleting}>
-              {deleting ? 'Menghapus...' : 'Hapus kamera'}
-            </button>
-          </>
-        }
-      >
-        <p className="max-w-sm text-sm text-ink-soft">
-          Kamera <span className="font-semibold text-ink">{removing?.name}</span> akan berhenti dipantau. Catatan pelanggaran yang
-          sudah tersimpan tetap ada.
-        </p>
-      </Dialog>
+      <ViolationDialog key={selected?.id ?? 'kosong'} violation={selected} onClose={() => setSelected(null)} onUpdated={handleUpdated} />
     </>
   )
 }

@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
 import { barPercent, share, sortCameras } from '../lib/stats'
-import type { CameraCount } from '../types/api'
+import type { CameraBarsProps } from '../types/ui'
 
-export function CameraBars({ data, total }: { data: CameraCount[]; total: number }) {
+export function CameraBars({ data, total }: CameraBarsProps) {
   const rows = sortCameras(data)
   const max = rows[0]?.count ?? 0
 
@@ -11,8 +11,8 @@ export function CameraBars({ data, total }: { data: CameraCount[]; total: number
   }
 
   return (
-    <ol className="flex flex-col gap-3">
-      {rows.map((row) => (
+    <ol className="flex flex-col gap-3.5">
+      {rows.map((row, index) => (
         <li key={String(row.camera_id)}>
           <Link
             to={`/pelanggaran?kamera=${encodeURIComponent(String(row.camera_id))}`}
@@ -20,15 +20,13 @@ export function CameraBars({ data, total }: { data: CameraCount[]; total: number
             aria-label={`${row.camera_name}, ${row.count} pelanggaran. Buka riwayat kamera ini`}
           >
             <span className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="truncate font-medium text-ink group-hover:underline group-hover:underline-offset-2">
-                {row.camera_name || `Kamera ${row.camera_id}`}
-              </span>
-              <span className="shrink-0 font-mono text-ink-soft">
-                {row.count} <span className="text-xs text-muted">({share(row.count, total)})</span>
+              <span className="truncate font-medium text-ink group-hover:underline group-hover:underline-offset-3">{row.camera_name || `Kamera ${row.camera_id}`}</span>
+              <span className="shrink-0 font-mono text-ink-soft tabular-nums">
+                {row.count} <span className="text-xs text-muted">{share(row.count, total)}</span>
               </span>
             </span>
-            <span className="block h-2.5 w-full overflow-hidden rounded-sm bg-sunken" aria-hidden="true">
-              <span className="block h-full rounded-sm bg-alarm-500/80" style={{ width: `${barPercent(row.count, max)}%` }} />
+            <span className="block h-2 w-full overflow-hidden rounded-xs bg-sunken" aria-hidden="true">
+              <span className={`block h-full rounded-xs ${index === 0 ? 'bg-primary' : 'bg-line-strong'}`} style={{ width: `${barPercent(row.count, max)}%` }} />
             </span>
           </Link>
         </li>

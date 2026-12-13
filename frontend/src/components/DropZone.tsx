@@ -1,12 +1,7 @@
 import { useId, useRef, useState, type DragEvent } from 'react'
 import { ACCEPTED_IMAGE_TYPES } from '../lib/files'
 import { buttonClass } from '../lib/ui'
-
-interface DropZoneProps {
-  onFile: (file: File) => void
-  disabled?: boolean
-  compact?: boolean
-}
+import type { DropZoneProps } from '../types/ui'
 
 export function DropZone({ onFile, disabled = false, compact = false }: DropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -29,14 +24,23 @@ export function DropZone({ onFile, disabled = false, compact = false }: DropZone
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
-      className={`flex flex-col items-center justify-center gap-3 rounded-panel border-2 border-dashed text-center transition-colors duration-150 ${
-        dragging ? 'border-primary bg-sunken' : 'border-line-strong bg-surface'
-      } ${compact ? 'px-4 py-5' : 'px-6 py-14'}`}
+      className={`flex rounded-panel border-2 border-dashed transition-colors duration-150 ${
+        dragging ? 'border-primary bg-tint' : 'border-line-strong/60 bg-surface'
+      } ${compact ? 'flex-col items-start gap-3 px-5 py-4' : 'flex-col items-start gap-4 px-6 py-12 sm:px-10 sm:py-16'}`}
     >
-      {!compact ? <p className="text-base font-semibold text-ink">Seret gambar ke sini</p> : null}
-      <p id={hintId} className="text-sm text-muted">
-        {compact ? 'Seret gambar lain ke sini atau' : 'atau pilih dari komputer. Format JPG, PNG, WEBP atau BMP.'}
-      </p>
+      {!compact ? (
+        <div>
+          <p className="font-display text-xl font-semibold text-ink">{dragging ? 'Lepaskan untuk menganalisis' : 'Seret foto lalu lintas ke sini'}</p>
+          <p id={hintId} className="mt-1 max-w-xl text-sm text-muted">
+            Atau pilih dari komputer. Format JPG, PNG, WEBP atau BMP sampai 15 MB. Kotak hijau menandai helm, merah menandai pengendara
+            tanpa helm, abu putus putus menandai kepala tanpa helm yang bukan pengendara, dan biru menandai sepeda motor.
+          </p>
+        </div>
+      ) : (
+        <p id={hintId} className="text-sm text-muted">
+          Seret gambar lain ke sini atau pilih dari komputer.
+        </p>
+      )}
       <button
         type="button"
         className={buttonClass(compact ? 'secondary' : 'primary')}

@@ -1,3 +1,5 @@
-export function Skeleton({ className = '' }: { className?: string }) {
-  return <span className={`block animate-shimmer rounded-control bg-sunken ${className}`} aria-hidden="true" />
+import type { SkeletonProps } from '../types/ui'
+
+export function Skeleton({ className = '' }: SkeletonProps) {
+  return <span className={`block animate-skeleton rounded-control bg-sunken ${className}`} aria-hidden="true" />
 }

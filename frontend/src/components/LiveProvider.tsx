@@ -1,23 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiveContext, type LiveCameraStatus, type LiveContextValue } from '../context/live-context'
 import { useReconnectingWebSocket } from '../hooks/useReconnectingWebSocket'
 import { useStoredBoolean } from '../hooks/useStoredBoolean'
 import { useToast } from '../hooks/useToast'
-import { formatConfidence } from '../lib/boxes'
 import { WS_URL } from '../lib/config'
+import { SOUND_KEY } from '../lib/constants'
 import { toLevel } from '../lib/levels'
-import { parseLiveMessage } from '../lib/live'
+import { burstToast, nextBurst, parseLiveMessage } from '../lib/live'
 import { playViolationTone, unlockAudio } from '../lib/sound'
 import type { Violation } from '../types/api'
+import type { LiveProviderProps, ViolationBurst } from '../types/ui'
 
 const EMPTY_COUNTS = { riders: 0, helm: 0, no_helm: 0 }
 
-export function LiveProvider({ children, url = WS_URL }: { children: ReactNode; url?: string }) {
+const ALARM_MS = 10000
+
+export function LiveProvider({ children, url = WS_URL }: LiveProviderProps) {
   const [statuses, setStatuses] = useState<Record<string, LiveCameraStatus>>({})
   const [violatedAt, setViolatedAt] = useState<Record<string, number>>({})
-  const [soundEnabled, setSoundStored] = useStoredBoolean('tilang-helm:suara', false)
+  const [soundEnabled, setSoundStored] = useStoredBoolean(SOUND_KEY, false)
   const listeners = useRef(new Set<(violation: Violation) => void>())
   const soundRef = useRef(soundEnabled)
+  const burstRef = useRef<ViolationBurst>({ count: 0, until: 0 })
   const { push } = useToast()
 
   useEffect(() => {
@@ -45,12 +49,10 @@ export function LiveProvider({ children, url = WS_URL }: { children: ReactNode; 
       }
       const violation = message.violation
       setViolatedAt((current) => ({ ...current, [String(violation.camera_id)]: Date.now() }))
-      push({
-        tone: 'alarm',
-        title: `Pengendara tanpa helm di ${violation.camera_name || `kamera ${violation.camera_id}`}`,
-        description: `Keyakinan ${formatConfidence(violation.conf)}. Buka Riwayat Pelanggaran untuk verifikasi.`,
-      })
-      if (soundRef.current) playViolationTone()
+      const burst = nextBurst(burstRef.current, Date.now(), ALARM_MS)
+      burstRef.current = burst
+      push({ tone: 'alarm', durationMs: ALARM_MS, ...burstToast(burst, violation) })
+      if (soundRef.current && burst.count === 1) playViolationTone()
       listeners.current.forEach((listener) => listener(violation))
     },
     [push],

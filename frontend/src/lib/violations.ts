@@ -1,4 +1,6 @@
+import type { ToastInput } from '../context/toast-context'
 import type { Violation, ViolationStatus } from '../types/api'
+import type { GlyphShape } from '../types/ui'
 
 export const VIOLATION_STATUSES: ViolationStatus[] = ['baru', 'valid', 'ditolak']
 
@@ -9,15 +11,15 @@ export const STATUS_LABEL: Record<ViolationStatus, string> = {
 }
 
 export const STATUS_TEXT: Record<ViolationStatus, string> = {
-  baru: 'text-waspada-700',
-  valid: 'text-alarm-700',
+  baru: 'text-waspada-strong',
+  valid: 'text-alarm-strong',
   ditolak: 'text-muted',
 }
 
-export const STATUS_GLYPH: Record<ViolationStatus, string> = {
-  baru: 'h-2.5 w-2.5 rotate-45 bg-waspada-500',
-  valid: 'h-2.5 w-2.5 bg-alarm-500',
-  ditolak: 'h-0.5 w-3 bg-muted',
+export const STATUS_GLYPH: Record<ViolationStatus, GlyphShape> = {
+  baru: 'diamond',
+  valid: 'square',
+  ditolak: 'dash',
 }
 
 export function isViolationStatus(value: unknown): value is ViolationStatus {
@@ -60,4 +62,10 @@ export function replaceViolation(list: Violation[], updated: Violation): Violati
 export function pageRange(offset: number, count: number, total: number): string {
   if (total === 0 || count === 0) return `0 dari ${total}`
   return `${offset + 1} sampai ${offset + count} dari ${total}`
+}
+
+export function savedToast(status: ViolationStatus, plate: string | null): ToastInput {
+  if (status === 'valid') return { tone: 'success', title: 'Pelanggaran disahkan', description: `Tilang untuk ${plate} siap diproses.` }
+  if (status === 'ditolak') return { tone: 'info', title: 'Deteksi ditolak', description: 'Catatan ini tidak akan diproses menjadi tilang.' }
+  return { tone: 'info', title: 'Dikembalikan ke antrean verifikasi' }
 }

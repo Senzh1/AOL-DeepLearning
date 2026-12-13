@@ -1,18 +1,13 @@
 import { useState } from 'react'
-
-interface SnapshotThumbProps {
-  src: string | null
-  alt: string
-  onOpen?: () => void
-  size?: 'sm' | 'md'
-}
+import type { SnapshotThumbProps } from '../types/ui'
 
 const sizes = {
-  sm: { box: 'h-14 w-14', px: 56 },
+  sm: { box: 'h-12 w-12', px: 48 },
   md: { box: 'h-16 w-16', px: 64 },
+  lg: { box: 'h-20 w-20', px: 80 },
 }
 
-export function SnapshotThumb({ src, alt, onOpen, size = 'sm' }: SnapshotThumbProps) {
+export function SnapshotThumb({ src, alt, size = 'sm' }: SnapshotThumbProps) {
   const [failed, setFailed] = useState(false)
   const { box, px } = sizes[size]
   if (!src || failed) {
@@ -22,20 +17,9 @@ export function SnapshotThumb({ src, alt, onOpen, size = 'sm' }: SnapshotThumbPr
       </span>
     )
   }
-  const image = (
-    <img src={src} alt={alt} width={px} height={px} loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} />
-  )
-  if (!onOpen) {
-    return <span className={`block shrink-0 overflow-hidden rounded-control border border-line bg-sunken ${box}`}>{image}</span>
-  }
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={`block shrink-0 overflow-hidden rounded-control border border-line bg-sunken hover:border-line-strong ${box}`}
-      aria-label={`Buka ${alt}`}
-    >
-      {image}
-    </button>
+    <span className={`block shrink-0 overflow-hidden rounded-control bg-wall ${box}`}>
+      <img src={src} alt={alt} width={px} height={px} loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} />
+    </span>
   )
 }

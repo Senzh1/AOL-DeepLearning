@@ -1,22 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { ActiveFilters } from '../components/ActiveFilters'
 import { ErrorState } from '../components/ErrorState'
+import { FilterSheet } from '../components/FilterSheet'
 import { PageHeader } from '../components/PageHeader'
 import { Pagination } from '../components/Pagination'
 import { SearchField } from '../components/SearchField'
-import { Select, type SelectOption } from '../components/Select'
+import { Select } from '../components/Select'
 import { ViolationDialog } from '../components/ViolationDialog'
 import { ViolationTable } from '../components/ViolationTable'
 import { useCameras } from '../hooks/useCameras'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useLive } from '../hooks/useLive'
 import { useViolations } from '../hooks/useViolations'
-import { api, errorMessage } from '../lib/api'
-import { buttonClass } from '../lib/ui'
+import { errorMessage } from '../lib/api'
+import { VIOLATIONS_PAGE_SIZE } from '../lib/constants'
+import { buttonClass, panelClass } from '../lib/ui'
 import { STATUS_LABEL, VIOLATION_STATUSES, isViolationStatus, replaceViolation } from '../lib/violations'
 import type { Violation } from '../types/api'
-
-const PAGE_SIZE = 25
+import type { ActiveFilter, SelectOption } from '../types/ui'
 
 const statusOptions: SelectOption[] = [
   { value: '', label: 'Semua status' },
@@ -25,7 +27,7 @@ const statusOptions: SelectOption[] = [
 
 function readOffset(value: string | null): number {
   const page = Number(value)
-  return Number.isInteger(page) && page > 1 ? (page - 1) * PAGE_SIZE : 0
+  return Number.isInteger(page) && page > 1 ? (page - 1) * VIOLATIONS_PAGE_SIZE : 0
 }
 
 export function ViolationsPage() {
@@ -40,7 +42,8 @@ export function ViolationsPage() {
   const appliedSearch = useRef(debounced)
   const [selected, setSelected] = useState<Violation | null>(null)
   const [incoming, setIncoming] = useState(0)
-  const violations = useViolations({ limit: PAGE_SIZE, offset, camera_id: cameraId, status, q: q || undefined })
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const violations = useViolations({ limit: VIOLATIONS_PAGE_SIZE, offset, camera_id: cameraId, status, q: q || undefined })
   const cameras = useCameras(null)
   const { subscribeViolation } = useLive()
 
@@ -91,18 +94,29 @@ export function ViolationsPage() {
   const items = violations.data?.items ?? []
   const total = violations.data?.total ?? 0
   const firstLoad = violations.loading && violations.data === undefined
-  const filtered = Boolean(status || cameraId || q)
   const cameraLabel = cameraOptions.find((option) => option.value === (cameraId ?? ''))?.label
-  const activeFilters = [
-    status ? `status ${STATUS_LABEL[status]}` : null,
-    cameraId ? `kamera ${cameraLabel}` : null,
-    q ? `pencarian "${q}"` : null,
-  ].filter(Boolean)
 
   const clearFilters = () => {
     setSearch('')
     setParams(new URLSearchParams(), { replace: true })
   }
+
+  const activeFilters: ActiveFilter[] = [
+    status ? { key: 'status', label: `Status: ${STATUS_LABEL[status]}`, onClear: () => update({ status: null }) } : null,
+    cameraId ? { key: 'kamera', label: `Kamera: ${cameraLabel}`, onClear: () => update({ kamera: null }) } : null,
+    q
+      ? {
+          key: 'q',
+          label: `Cari: ${q}`,
+          onClear: () => {
+            setSearch('')
+            update({ q: null })
+          },
+        }
+      : null,
+  ].filter((item): item is ActiveFilter => item !== null)
+  const filtered = activeFilters.length > 0
+  const columnFilters = (status ? 1 : 0) + (cameraId ? 1 : 0)
 
   const refresh = () => {
     setIncoming(0)
@@ -114,114 +128,113 @@ export function ViolationsPage() {
     if (status && updated.status !== status) violations.refresh()
   }
 
+  const cameraSelect = (hideLabel: boolean) => (
+    <Select label="Filter kamera" hideLabel={hideLabel} value={cameraId ?? ''} options={cameraOptions} onChange={(value) => update({ kamera: value || null })} />
+  )
+  const statusSelect = (hideLabel: boolean) => (
+    <Select label="Filter status" hideLabel={hideLabel} value={status ?? ''} options={statusOptions} onChange={(value) => update({ status: value || null })} />
+  )
+
+  const summary = firstLoad
+    ? 'Memuat pelanggaran...'
+    : filtered
+      ? `${total} pelanggaran cocok dengan`
+      : `${total} pelanggaran tercatat. Diurutkan dari yang terbaru.`
+
   return (
     <>
       <PageHeader
-        title="Riwayat pelanggaran"
-        description="Setiap pengendara tanpa helm yang terekam masuk ke sini dengan status Menunggu verifikasi. Petugas memeriksa bukti, mengisi nomor polisi, lalu mengesahkan atau menolaknya."
+        title="Pelanggaran"
+        description="Setiap pengendara tanpa helm yang terekam masuk ke sini sebagai Menunggu verifikasi. Periksa bukti, isi nomor polisi, lalu sahkan atau tolak."
         actions={
           <button type="button" className={buttonClass('secondary')} onClick={refresh} disabled={violations.loading}>
-            {violations.loading && !firstLoad ? 'Memuat...' : 'Muat ulang'}
+            {violations.loading && !firstLoad ? 'Memuat...' : incoming > 0 ? `Muat ulang, ${incoming} baru` : 'Muat ulang'}
           </button>
         }
       />
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-        <SearchField
-          label="Cari nomor polisi atau kamera"
-          value={search}
-          placeholder="B 1234 XYZ atau nama kamera"
-          onChange={setSearch}
-          className="sm:w-72"
-        />
-        <Select
-          label="Status"
-          value={status ?? ''}
-          options={statusOptions}
-          onChange={(value) => update({ status: value || null })}
-          className="sm:w-56"
-        />
-        <Select
-          label="Kamera"
-          value={cameraId ?? ''}
-          options={cameraOptions}
-          onChange={(value) => update({ kamera: value || null })}
-          className="sm:w-60"
-        />
-        {filtered ? (
-          <button type="button" className={buttonClass('ghost')} onClick={clearFilters}>
-            Hapus semua filter
-          </button>
-        ) : null}
-      </div>
-
-      {incoming > 0 ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-alarm-500/40 bg-alarm-50 px-4 py-2.5 text-sm text-alarm-700" role="status">
-          <span className="font-medium">{incoming} pelanggaran baru masuk sejak halaman dibuka.</span>
-          <button type="button" className={buttonClass('secondary', 'h-8')} onClick={refresh}>
-            Tampilkan
-          </button>
-        </div>
-      ) : null}
-
-      {!firstLoad && violations.data && filtered ? (
-        <p className="mb-3 text-sm text-muted" aria-live="polite">
-          {total} pelanggaran cocok, difilter {activeFilters.join(', ')}.
-        </p>
-      ) : null}
-
       {violations.error ? (
         <div className="mb-4">
-          <ErrorState
-            compact={Boolean(violations.data)}
-            message={errorMessage(violations.error)}
-            onRetry={violations.refresh}
-            retrying={violations.loading}
-          />
+          <ErrorState compact={Boolean(violations.data)} message={errorMessage(violations.error)} onRetry={violations.refresh} retrying={violations.loading} />
         </div>
       ) : null}
 
-      {firstLoad || items.length > 0 ? (
-        <>
-          <ViolationTable items={items} loading={firstLoad} skeletonRows={8} assetUrl={api.assetUrl} onOpen={setSelected} />
-          {!firstLoad ? (
-            <Pagination
-              offset={offset}
-              count={items.length}
-              total={total}
-              pageSize={PAGE_SIZE}
-              disabled={violations.loading}
-              onChange={(next) => update({ hal: next > 0 ? String(next / PAGE_SIZE + 1) : null })}
-            />
-          ) : null}
-        </>
-      ) : violations.data ? (
-        <div className="rounded-panel border border-dashed border-line-strong bg-surface px-6 py-10 text-center">
-          {filtered ? (
-            <>
-              <p className="text-sm font-semibold text-ink">Tidak ada pelanggaran yang cocok dengan filter</p>
-              <p className="mt-1 text-sm text-muted">Ubah status, kamera atau kata pencarian.</p>
-              <button type="button" className={buttonClass('secondary', 'mt-4')} onClick={clearFilters}>
-                Hapus semua filter
-              </button>
-            </>
-          ) : offset > 0 ? (
-            <>
-              <p className="text-sm font-semibold text-ink">Halaman ini kosong</p>
-              <button type="button" className={buttonClass('secondary', 'mt-4')} onClick={() => update({ hal: null })}>
-                Ke halaman pertama
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-sm font-semibold text-ink">Belum ada pelanggaran tercatat</p>
-              <p className="mt-1 text-sm text-muted">
-                Pelanggaran muncul di sini saat kamera merekam pengendara motor yang tidak memakai helm.
-              </p>
-            </>
-          )}
+      <section className={`${panelClass} overflow-hidden`} aria-label="Daftar pelanggaran">
+        <div className="flex flex-col gap-3 px-4 pt-4 pb-3 sm:flex-row sm:items-end">
+          <SearchField
+            label="Cari nomor polisi atau nama kamera"
+            value={search}
+            placeholder="B 1234 XYZ atau nama kamera"
+            onChange={setSearch}
+            className="sm:w-80"
+          />
+          <button type="button" className={buttonClass('secondary', 'md:hidden')} onClick={() => setSheetOpen(true)}>
+            Filter{columnFilters > 0 ? ` (${columnFilters})` : ''}
+          </button>
+          <div className="sm:ml-auto sm:pb-2">
+            <ActiveFilters summary={summary} filters={activeFilters} onClearAll={clearFilters} />
+          </div>
         </div>
-      ) : null}
+
+        {firstLoad || items.length > 0 ? (
+          <div className={violations.loading && !firstLoad ? 'opacity-60 transition-opacity duration-150' : 'transition-opacity duration-150'}>
+            <ViolationTable
+              items={items}
+              loading={firstLoad}
+              skeletonRows={8}
+              cameraFilter={cameraSelect(true)}
+              statusFilter={statusSelect(true)}
+              onOpen={setSelected}
+            />
+          </div>
+        ) : null}
+
+        {!firstLoad && items.length > 0 ? (
+          <Pagination
+            offset={offset}
+            count={items.length}
+            total={total}
+            pageSize={VIOLATIONS_PAGE_SIZE}
+            disabled={violations.loading}
+            onChange={(next) => update({ hal: next > 0 ? String(next / VIOLATIONS_PAGE_SIZE + 1) : null })}
+          />
+        ) : null}
+
+        {!firstLoad && items.length === 0 && violations.data ? (
+          <div className="border-t border-line px-6 py-12">
+            {filtered ? (
+              <>
+                <p className="font-display text-lg font-semibold text-ink">Tidak ada pelanggaran yang cocok</p>
+                <p className="mt-1 text-sm text-muted">Ubah status, kamera atau kata pencarian, atau hapus semua filter.</p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <div className="w-56">{statusSelect(false)}</div>
+                  <div className="w-56">{cameraSelect(false)}</div>
+                </div>
+                <button type="button" className={buttonClass('secondary', 'mt-4')} onClick={clearFilters}>
+                  Hapus semua filter
+                </button>
+              </>
+            ) : offset > 0 ? (
+              <>
+                <p className="font-display text-lg font-semibold text-ink">Halaman ini kosong</p>
+                <button type="button" className={buttonClass('secondary', 'mt-4')} onClick={() => update({ hal: null })}>
+                  Ke halaman pertama
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="font-display text-lg font-semibold text-ink">Belum ada pelanggaran tercatat</p>
+                <p className="mt-1 text-sm text-muted">Pelanggaran muncul di sini saat kamera merekam pengendara motor yang tidak memakai helm.</p>
+              </>
+            )}
+          </div>
+        ) : null}
+      </section>
+
+      <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
+        {statusSelect(false)}
+        {cameraSelect(false)}
+      </FilterSheet>
 
       <ViolationDialog key={selected?.id ?? 'kosong'} violation={selected} onClose={() => setSelected(null)} onUpdated={handleUpdated} />
     </>

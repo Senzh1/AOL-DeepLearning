@@ -1,45 +1,49 @@
 import { NavLink } from 'react-router'
-import { ServerStatus } from './ServerStatus'
+import { NAV_ITEMS } from '../lib/constants'
+import type { PendingProps } from '../types/ui'
+import { BrandMark } from './BrandMark'
+import { Clock } from './Clock'
 
-const links = [
-  { to: '/', label: 'Monitor', end: true },
-  { to: '/pelanggaran', label: 'Pelanggaran', end: false },
-  { to: '/statistik', label: 'Statistik', end: false },
-  { to: '/uji', label: 'Uji Gambar', end: false },
-]
-
-export function NavBar() {
+export function NavBar({ pending }: PendingProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <NavLink to="/" className="flex items-baseline gap-2 text-ink">
-            <span className="text-base font-semibold tracking-tight">Tilang Helm</span>
-            <span className="hidden text-xs text-muted xl:inline">Deteksi pengendara motor tanpa helm dari CCTV</span>
-          </NavLink>
-          <nav aria-label="Navigasi utama">
-            <ul className="-mx-2 flex items-center gap-0.5 sm:mx-0 sm:gap-1">
-              {links.map((link) => (
-                <li key={link.to}>
-                  <NavLink
-                    to={link.to}
-                    end={link.end}
-                    className={({ isActive }) =>
-                      `relative inline-flex h-9 items-center rounded-control px-2.5 text-sm whitespace-nowrap sm:px-3 font-medium transition-colors duration-150 ${
-                        isActive
-                          ? 'text-ink after:absolute after:inset-x-3 after:-bottom-[13px] after:h-0.5 after:bg-primary'
-                          : 'text-muted hover:bg-sunken hover:text-ink'
-                      }`
-                    }
-                  >
-                    {link.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
+    <header className="on-dark sticky top-0 z-40 bg-band text-band-ink">
+      <div className="mx-auto flex h-14 max-w-[110rem] items-stretch gap-6 px-4 sm:px-6">
+        <NavLink to="/" className="flex shrink-0 items-center gap-2.5 self-center rounded-control" aria-label="Tilang Helm, ke halaman monitor">
+          <BrandMark />
+          <span className="flex flex-col leading-none">
+            <span className="font-display text-lg font-semibold">Tilang Helm</span>
+            <span className="mt-0.5 hidden text-xs text-band-muted lg:block">Ruang pantau helm pengendara</span>
+          </span>
+        </NavLink>
+        <nav aria-label="Navigasi utama" className="hidden md:flex">
+          <ul className="flex items-stretch">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.to} className="flex">
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `relative flex items-center gap-2 px-3.5 text-sm transition-colors duration-150 lg:px-4 ${
+                      isActive
+                        ? 'bg-band-raised font-semibold text-band-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-band-ink'
+                        : 'font-medium text-band-muted hover:bg-band-raised/60 hover:text-band-ink'
+                    }`
+                  }
+                >
+                  {item.label}
+                  {item.to === '/pelanggaran' && pending ? (
+                    <span className="font-mono text-xs font-semibold text-waspada-bright tabular-nums" aria-label={`${pending} menunggu verifikasi`}>
+                      {pending}
+                    </span>
+                  ) : null}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="ml-auto flex min-w-0 items-center gap-5">
+          <Clock />
         </div>
-        <ServerStatus />
       </div>
     </header>
   )

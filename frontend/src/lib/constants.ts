@@ -1,0 +1,24 @@
+import type { NavItem, WallColumns } from '../types/ui'
+
+export const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Monitor', short: 'Monitor', end: true },
+  { to: '/pelanggaran', label: 'Pelanggaran', short: 'Pelanggaran', end: false },
+  { to: '/statistik', label: 'Statistik', short: 'Statistik', end: false },
+  { to: '/uji', label: 'Uji gambar', short: 'Uji', end: false },
+]
+
+export const VIOLATIONS_PAGE_SIZE = 25
+
+export const QUEUE_SIZE = 8
+
+export const VIOLATION_UPDATED_EVENT = 'tilang-helm:pelanggaran-diperbarui'
+
+export const WALL_COLUMN_OPTIONS: { value: WallColumns; label: string }[] = [
+  { value: '1', label: '1' },
+  { value: '2', label: '2' },
+  { value: '3', label: '3' },
+]
+
+export const WALL_COLUMNS_KEY = 'tilang-helm:kolom'
+
+export const SOUND_KEY = 'tilang-helm:suara'

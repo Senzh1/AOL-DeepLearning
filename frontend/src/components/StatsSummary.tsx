@@ -1,54 +1,41 @@
 import { Link } from 'react-router'
 import { share } from '../lib/stats'
 import { STATUS_LABEL } from '../lib/violations'
-import type { Stats } from '../types/api'
+import type { StatsSummaryProps } from '../types/ui'
 
-interface SummaryItem {
-  label: string
-  value: number
-  context: string
-  to: string
-  tone?: string
-}
-
-export function StatsSummary({ stats }: { stats: Stats }) {
+export function StatsSummary({ stats }: StatsSummaryProps) {
   const { total, today, by_status: byStatus } = stats
   const decided = byStatus.valid + byStatus.ditolak
-  const items: SummaryItem[] = [
-    { label: 'Hari ini', value: today, context: 'sejak pukul 00.00', to: '/pelanggaran' },
+  const items = [
+    { label: 'Hari ini', value: today, context: 'sejak pukul 00.00', to: '/pelanggaran', tone: 'text-ink' },
     {
       label: STATUS_LABEL.baru,
       value: byStatus.baru,
       context: byStatus.baru > 0 ? 'perlu diperiksa petugas' : 'antrean kosong',
       to: '/pelanggaran?status=baru',
-      tone: byStatus.baru > 0 ? 'text-waspada-700' : undefined,
+      tone: byStatus.baru > 0 ? 'text-waspada-strong' : 'text-ink',
     },
-    { label: STATUS_LABEL.valid, value: byStatus.valid, context: `${share(byStatus.valid, decided)} dari yang diputus`, to: '/pelanggaran?status=valid' },
-    {
-      label: STATUS_LABEL.ditolak,
-      value: byStatus.ditolak,
-      context: `${share(byStatus.ditolak, decided)} deteksi keliru`,
-      to: '/pelanggaran?status=ditolak',
-    },
+    { label: STATUS_LABEL.valid, value: byStatus.valid, context: `${share(byStatus.valid, decided)} dari yang sudah diputus`, to: '/pelanggaran?status=valid', tone: 'text-ink' },
+    { label: STATUS_LABEL.ditolak, value: byStatus.ditolak, context: `${share(byStatus.ditolak, decided)} deteksi keliru`, to: '/pelanggaran?status=ditolak', tone: 'text-ink' },
   ]
 
   return (
-    <section aria-label="Ringkasan pelanggaran" className="mb-8 flex flex-col gap-6 border-b border-line pb-6 lg:flex-row lg:items-end lg:gap-12">
-      <Link to="/pelanggaran" className="group block shrink-0">
-        <span className="block text-sm text-muted">Total pelanggaran</span>
-        <span className="block font-mono text-5xl font-semibold tracking-tight text-ink group-hover:underline group-hover:underline-offset-4">
+    <section aria-label="Ringkasan pelanggaran" className="mb-6 flex flex-col gap-6 border-y border-line py-5 lg:flex-row lg:items-end lg:gap-14">
+      <div className="shrink-0">
+        <p className="text-sm text-muted">Total pelanggaran tercatat</p>
+        <Link to="/pelanggaran" className="font-mono text-4xl font-semibold text-ink tabular-nums hover:underline hover:underline-offset-6" aria-label={`Total ${total} pelanggaran, buka tabel`}>
           {total}
-        </span>
-        <span className="block text-sm text-muted">seluruh catatan kamera</span>
-      </Link>
-      <dl className="grid flex-1 grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
+        </Link>
+        <p className="mt-1 text-sm text-muted">dari semua kamera sejak awal pencatatan</p>
+      </div>
+      <dl className="grid flex-1 grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4 lg:border-l lg:border-line lg:pl-10">
         {items.map((item) => (
-          <div key={item.label}>
+          <div key={item.label} className="flex flex-col">
             <dt className="text-sm text-muted">{item.label}</dt>
             <dd>
               <Link
                 to={item.to}
-                className={`font-mono text-2xl font-semibold hover:underline hover:underline-offset-4 ${item.tone ?? 'text-ink'}`}
+                className={`font-mono text-xl font-semibold tabular-nums hover:underline hover:underline-offset-4 ${item.tone}`}
                 aria-label={`${item.label} ${item.value}, buka daftar`}
               >
                 {item.value}

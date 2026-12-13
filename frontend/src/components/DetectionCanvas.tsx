@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { drawDetections } from '../lib/draw'
-import type { DetectResult } from '../types/api'
-
-interface DetectionCanvasProps {
-  imageUrl: string
-  result: DetectResult | null
-  alt: string
-}
+import type { DetectionCanvasProps } from '../types/ui'
 
 export function DetectionCanvas({ imageUrl, result, alt }: DetectionCanvasProps) {
   const imageRef = useRef<HTMLImageElement>(null)
