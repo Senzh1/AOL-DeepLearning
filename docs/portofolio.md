@@ -349,7 +349,7 @@ Ringkasan (rincian di `docs/pengujian.md`):
 | --- | --- | --- |
 | Unit dan integrasi modul ML (`tests/`) | 48 | 48 |
 | Integrasi API (`backend/tests/`) | 19 | 19 |
-| Unit frontend (Vitest) | 59 | 59 |
+| Unit frontend (Vitest) | 88 | 88 |
 | Evaluasi model | Lihat bagian 8 | Kriteria precision minimal 0,85 terpenuhi |
 | Pengujian sistem | 13 skenario | 7 lulus, 1 gagal (ST-11 latensi CPU), 5 belum diuji |
 | UAT | 10 skenario | Belum dilaksanakan, dijadwalkan bersama pengguna sebelum presentasi |
@@ -359,11 +359,11 @@ Ringkasan (rincian di `docs/pengujian.md`):
 | Komponen | Platform | Catatan |
 | --- | --- | --- |
 | Training | Kaggle Notebooks (GPU) | `py -m kaggle_job.push`, keluaran `best.pt`, `best.onnx`, `metrics.json` |
-| Frontend | Vercel | Root Directory `frontend`, `VITE_API_URL` wajib HTTPS |
-| Backend | Container Docker di Railway, Render, atau Hugging Face Spaces | Image `python:3.12-slim`, PyTorch CPU, OpenCV headless; model di volume `/app/models`; `CORS_ORIGIN` diisi domain Vercel |
+| Aplikasi mode browser | Vercel | Root Directory `frontend`, `VITE_API_URL` kosong; model berjalan di browser lewat ONNX Runtime Web, data di IndexedDB |
+| Backend mode server (opsional) | Container Docker dengan RAM dan CPU memadai | Image `python:3.12-slim`, PyTorch CPU, OpenCV headless; model di volume `/app/models`; `CORS_ORIGIN` diisi domain Vercel |
 | Demo lokal | Laptop Windows | Backend uvicorn, frontend Vite, video dummy di `samples/` |
 
-Backend tidak dapat dijalankan di Vercel karena membutuhkan proses Python yang terus hidup untuk membaca kamera dan melayani WebSocket.
+Keputusan desain: backend Python membutuhkan proses yang terus hidup dan komputasi berat, sehingga tidak cocok untuk Vercel maupun paket gratis dengan RAM 512 MB. Karena itu inferensi, pelacakan, dan penyimpanan juga disediakan di browser. Pada laptop dengan GPU, satu frame selesai sekitar 90 ms dan tiga kamera mencapai 2 frame per detik. Konsekuensinya, data hanya ada di perangkat masing-masing dan CCTV RTSP tetap membutuhkan mode server.
 
 ### 5.6 Pemeliharaan
 
@@ -383,7 +383,7 @@ Backend tidak dapat dijalankan di Vercel karena membutuhkan proses Python yang t
 | Implementasi | Python 3.12, FastAPI, Uvicorn, OpenCV, ONNX Runtime, SQLite, React, Vite, TypeScript, Tailwind CSS, React Router, Visual Studio Code |
 | Pengujian | pytest, FastAPI TestClient, Vitest, Testing Library, jsdom |
 | Kontrol versi | Git, GitHub (branch, pull request, review) |
-| Deployment | Docker, Vercel, Railway, Render, atau Hugging Face Spaces |
+| Deployment | Vercel, ONNX Runtime Web (WebGPU dan WebAssembly), Docker untuk mode server |
 | Pemeliharaan | Log backend, statistik `/stats`, `metrics.json` per versi model |
 
 ---
@@ -469,7 +469,7 @@ Kriteria penerimaan model (precision pelanggaran test minimal 0,85) terpenuhi. R
 2. Logika pelanggaran yang menghasilkan satu catatan per pengendara dengan foto bukti yang memperlihatkan pengendara dan sepeda motor, ditambah filter pengendara opsional. Pada uji CLI, video `cctv_jalan_1` (181 detik) menghasilkan 26 pelanggaran dengan pelanggaran pertama pada detik 2,0, dan `cctv_jalan_3` (71 detik) menghasilkan 6 pelanggaran.
 3. Backend FastAPI dengan kamera multi sumber, stream MJPEG, WebSocket, penyimpanan bukti, verifikasi petugas, dan statistik, siap dijalankan sebagai container.
 4. Dashboard React dengan empat halaman: Monitor, Pelanggaran, Statistik, dan Uji Gambar.
-5. 126 test otomatis, seluruhnya lulus (48 modul ML, 19 API, 59 frontend).
+5. 155 test otomatis, seluruhnya lulus (48 modul ML, 19 API, 88 frontend).
 6. Dokumentasi: README, portofolio, pengujian, proposal PKM-KC, materi presentasi, backlog siap impor.
 
 ### 8.3 Kesimpulan
@@ -486,8 +486,8 @@ Kriteria penerimaan model (precision pelanggaran test minimal 0,85) terpenuhi. R
 2. Belum ada pengenalan nomor polisi otomatis, autentikasi petugas, dan jejak audit per pengguna.
 3. Belum diuji pada kondisi malam dan hujan secara sistematis.
 4. Filter pengendara belum andal pada CCTV dataset; secara bawaan pejalan kaki tanpa helm hanya disaring oleh model helm, sehingga verifikasi petugas tetap menjadi pengaman utama.
-5. Inferensi CPU sekitar 500 ms per frame pada imgsz 1280, belum memenuhi target 2 frame per detik per kamera untuk tiga kamera.
-6. UAT bersama pengguna dan deployment cloud belum dilaksanakan.
+5. Inferensi CPU sekitar 500 ms per frame pada imgsz 1280, belum memenuhi target 2 frame per detik per kamera untuk tiga kamera. Target tercapai pada mode browser dengan GPU, tetapi perangkat tanpa GPU tetap lambat (sekitar 0,1 frame per detik per kamera pada uji GPU dimatikan).
+6. UAT bersama pengguna belum dilaksanakan. Build untuk Vercel sudah diuji lokal, publikasi URL belum dilakukan.
 7. Pengembangan berikutnya: fine-tuning detektor sepeda motor atau pengendara pada CCTV Indonesia (atau anotasi kotak pengendara), akselerasi GPU atau imgsz 960, ANPR, deteksi penumpang tanpa helm secara terpisah, perangkat edge, penyamaran wajah pihak yang tidak terlibat, dan uji coba bersama instansi.
 
 ---

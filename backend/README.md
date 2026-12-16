@@ -83,4 +83,4 @@ docker build -f backend/Dockerfile -t tilang-helm-backend .
 docker run -p 8000:8000 -v ./models:/app/models -v ./samples:/app/samples tilang-helm-backend
 ```
 
-Backend tidak bisa berjalan di Vercel karena butuh proses Python yang terus hidup. Deploy image ini ke Railway, Render, atau Hugging Face Spaces, lalu isi `CORS_ORIGIN` dengan domain Vercel frontend dan `VITE_API_URL` di Vercel dengan URL backend.
+Backend tidak bisa berjalan di Vercel karena butuh proses Python yang terus hidup. Frontend tanpa backend (mode browser) dapat di-deploy ke Vercel saja, lihat README utama. Untuk mode server, jalankan image ini di layanan container dengan RAM dan CPU yang cukup, lalu isi `CORS_ORIGIN` dengan domain Vercel frontend dan `VITE_API_URL` di Vercel dengan URL backend.

@@ -67,7 +67,8 @@ Durasi yang direncanakan: sekitar 12 menit presentasi, 6 menit demo langsung, da
 
 - Backend FastAPI: kamera file, webcam, RTSP; MJPEG; WebSocket; SQLite; foto bukti; verifikasi; statistik
 - Frontend React (target deploy Vercel): Monitor, Pelanggaran, Statistik, Uji Gambar
-- Backend Docker untuk Railway, Render, atau Hugging Face Spaces
+- Mode browser di Vercel: model berjalan di perangkat pengguna (WebGPU), sekitar 90 ms per frame dengan GPU
+- Mode server opsional dengan Docker untuk CCTV RTSP dan data bersama
 - Uji di localhost dengan tiga kamera dummy: 25 pelanggaran tercatat otomatis dalam beberapa menit, satu catatan per pengendara; uji CLI `cctv_jalan_1` (181 detik) menghasilkan 26 pelanggaran, yang pertama pada detik 2,0
 
 ### Slide 10. Proses rekayasa: Scrum
@@ -75,7 +76,7 @@ Durasi yang direncanakan: sekitar 12 menit presentasi, 6 menit demo langsung, da
 - Lima sprint 2 minggu ditambah pekan rilis (28 September sampai 18 Desember 2026)
 - Alasan Scrum dibanding Waterfall dan Spiral: hasil model tidak pasti, butuh umpan balik cepat, tim kecil
 - Board Notion dari `backlog.csv`, GitHub dengan branch per fitur dan Conventional Commits
-- Pengujian: 126 test otomatis lulus (48 ML, 19 API, 59 frontend); 13 skenario sistem (7 lulus, 1 gagal, 5 belum diuji); UAT dijadwalkan bersama pengguna
+- Pengujian: 155 test otomatis lulus (48 ML, 19 API, 88 frontend); 13 skenario sistem (7 lulus, 1 gagal, 5 belum diuji); UAT dijadwalkan bersama pengguna
 
 ### Slide 11. Temuan penting dan risiko
 
@@ -83,12 +84,12 @@ Durasi yang direncanakan: sekitar 12 menit presentasi, 6 menit demo langsung, da
 - Keputusan: filter dijadikan opsional dan mati secara bawaan; pejalan kaki secara bawaan disaring oleh model helm yang hanya dilatih dengan label kepala pengendara, ditambah verifikasi petugas
 - Pelajaran: model pra-latih perlu divalidasi pada data domain, dan uji ujung ke ujung dengan model sungguhan perlu dilakukan lebih awal
 - Risiko lain: kebocoran data antar split, dataset kecil, malam dan hujan, oklusi, privasi wajah dan nomor polisi (UU PDP No. 27 Tahun 2022)
-- Latensi CPU sekitar 500 ms per frame, hanya 0,58 frame per detik per kamera untuk tiga kamera (target 2 belum tercapai)
+- Latensi CPU sekitar 500 ms per frame, hanya 0,58 frame per detik per kamera untuk tiga kamera (target 2 belum tercapai di CPU, tercapai di browser dengan GPU)
 
 ### Slide 12. Kesimpulan dan pengembangan
 
 - Sistem bekerja ujung ke ujung dari kamera sampai verifikasi petugas, dengan precision pelanggaran 0,914 pada test
-- Keterbatasan: metrik mungkin optimistis, filter pengendara belum andal di CCTV, latensi CPU, belum ada ANPR, UAT dan deployment cloud belum dilaksanakan
+- Keterbatasan: metrik mungkin optimistis, filter pengendara belum andal di CCTV, latensi CPU, belum ada ANPR, UAT belum dilaksanakan
 - Pengembangan: fine-tuning detektor sepeda motor atau pengendara pada CCTV Indonesia, GPU atau imgsz 960, data kamera lain dengan split per lokasi, ANPR, autentikasi petugas
 - Terima kasih dan sesi tanya jawab
 

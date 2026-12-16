@@ -14,7 +14,7 @@ Proyek akhir (AOL) mata kuliah Deep Learning, domain Transportasi.
 | Filter pengendara | Opsional, mati secara bawaan: YOLO11n COCO (kelas motorcycle), kepala hanya dihitung jika berada di atas sepeda motor |
 | Pelacakan | Tracker IoU dan jarak pusat, pelanggaran dikonfirmasi jika kepala yang sama terlihat tanpa helm di minimal 3 dari 6 frame terakhir |
 | Backend | FastAPI, MJPEG stream, WebSocket, SQLite, foto bukti dan snapshot |
-| Frontend | React, Vite, TypeScript, Tailwind, deploy di Vercel |
+| Frontend | React, Vite, TypeScript, Tailwind, deteksi di browser dengan ONNX Runtime Web, deploy di Vercel |
 | Prinsip | Human in the loop: tidak ada tilang tanpa verifikasi petugas |
 
 ## Arsitektur
@@ -59,7 +59,7 @@ backend/tests/       integration test API
 docs/                portofolio, pengujian, proposal PKM-KC, presentasi, manajemen proyek
 ```
 
-Folder `data/`, `runs/`, `models/`, `samples/`, dan `backend_data/` tidak masuk repositori (lihat `.gitignore`).
+Folder `data/`, `runs/`, `models/`, `samples/`, dan `backend_data/` tidak masuk repositori (lihat `.gitignore`). Model dan video contoh untuk mode browser ada di `frontend/public/model/` dan `frontend/public/contoh/`.
 
 ## Menjalankan secara lokal (Windows)
 
@@ -100,7 +100,7 @@ Prasyarat: Python 3.12 (perintah `py`), Node.js 22, dan opsional Kaggle CLI yang
    npm run dev
    ```
 
-   Buka `http://localhost:5173`. Alamat backend diatur lewat `VITE_API_URL` (bawaan `http://127.0.0.1:8000`).
+   Buka `http://localhost:5173`. Secara bawaan deteksi berjalan di browser dengan model dan video contoh dari `frontend/public`, jadi langkah 1 sampai 4 boleh dilewati. Untuk memakai backend, isi `VITE_API_URL=http://127.0.0.1:8000` di `frontend/.env` lalu jalankan ulang `npm run dev`.
 
 Alternatif tanpa dashboard, deteksi langsung dari terminal:
 
@@ -127,22 +127,36 @@ Run final (13 Desember 2026, Kaggle 2 GPU T4): 150 epoch dalam 0,617 jam (sekita
 
 ## Deployment
 
-- Frontend: impor repositori di Vercel, Root Directory `frontend`, preset Vite (sudah diatur di `frontend/vercel.json`), isi `VITE_API_URL` dengan URL HTTPS backend.
-- Backend: tidak bisa di Vercel karena butuh proses Python yang terus hidup. Bangun image Docker dan jalankan di Railway, Render, atau Hugging Face Spaces.
+Aplikasi punya dua mode. Mode dipilih saat build lewat `VITE_API_URL`.
 
-  ```powershell
-  docker build -f backend/Dockerfile -t tilang-helm-backend .
-  docker run -p 8000:8000 -v ${PWD}/models:/app/models -v ${PWD}/samples:/app/samples tilang-helm-backend
-  ```
+| | Mode browser (bawaan) | Mode server |
+| --- | --- | --- |
+| `VITE_API_URL` | Kosong | URL backend |
+| Tempat model berjalan | Browser pengguna, ONNX Runtime Web (WebGPU, cadangan WebAssembly) | FastAPI |
+| Penyimpanan | IndexedDB di browser, maksimal 500 pelanggaran | SQLite di server |
+| Sumber kamera | Video contoh, file video, webcam | File, webcam, RTSP, HTTP |
+| Deploy | Vercel saja | Vercel ditambah server container |
 
-  Bobot model tidak ikut di dalam image (`.dockerignore` mengecualikan `*.onnx` dan `*.pt`), jadi sediakan `best.onnx` di `/app/models` melalui volume persisten. Isi `CORS_ORIGIN` dengan domain Vercel. `CONF` sudah bernilai bawaan 0,25 sesuai ambang hasil validasi. Pada CPU, inferensi imgsz 1280 sekitar 500 ms per frame, jadi gunakan GPU atau kurangi jumlah kamera per server bila membutuhkan laju lebih tinggi.
+Langkah deploy mode browser:
+
+1. Impor repositori di Vercel, lalu pilih `frontend` sebagai Root Directory.
+2. Biarkan `VITE_API_URL` kosong, lalu tekan Deploy. Pengaturan lain sudah ada di `frontend/vercel.json`.
+
+Data mode browser hanya ada di perangkat masing-masing dan tidak dibagikan antar petugas. Untuk CCTV RTSP dan data bersama, pakai mode server:
+
+```powershell
+docker build -f backend/Dockerfile -t tilang-helm-backend .
+docker run -p 8000:8000 -v ${PWD}/models:/app/models -v ${PWD}/samples:/app/samples tilang-helm-backend
+```
+
+Bobot model tidak ikut di dalam image, jadi sediakan `best.onnx` di `/app/models`. Isi `CORS_ORIGIN` dengan domain Vercel. Server butuh RAM dan CPU yang cukup karena satu frame memakan sekitar 500 ms di CPU laptop, sehingga paket gratis dengan RAM 512 MB tidak memadai.
 
 ## Pengujian
 
 ```powershell
 py -m pytest tests -q          # 48 unit test modul ml/
 py -m pytest backend/tests -q  # 19 integration test API
-cd frontend; npx vitest run    # 59 unit test frontend
+cd frontend; npx vitest run    # 88 unit test frontend
 ```
 
 Hasil lengkap ada di [docs/pengujian.md](docs/pengujian.md).

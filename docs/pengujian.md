@@ -36,8 +36,8 @@ Prinsip yang dipakai:
 | --- | --- | --- | --- | --- | --- |
 | `tests/` (modul ml) | Unit dan integrasi | 48 | 48 | 0 | 1,88 s |
 | `backend/tests/` | Integrasi API | 19 | 19 | 0 | 3,73 s |
-| `frontend/src` | Unit frontend | 59 | 59 | 0 | 0,94 s |
-| Total otomatis | | 126 | 126 | 0 | |
+| `frontend/src` | Unit frontend | 88 | 88 | 0 | - |
+| Total otomatis | | 155 | 155 | 0 | |
 | Pengujian sistem | Sistem | 13 skenario | 7 | 1 | 5 belum diuji |
 | UAT | Penerimaan | 10 skenario | | | Belum dilaksanakan |
 
@@ -131,13 +131,20 @@ Cakupan: klien API (health, kamera, deteksi, daftar dan PATCH pelanggaran, stati
 
 | File | Jumlah | Lulus | Gagal |
 | --- | --- | --- | --- |
+| `src/components/CameraViewer.test.tsx` | 4 | 4 | 0 |
 | `src/components/ViolationDialog.test.tsx` | 5 | 5 | 0 |
+| `src/engine/detector.test.ts` | 2 | 2 | 0 |
+| `src/engine/store.test.ts` | 5 | 5 | 0 |
+| `src/engine/tracker.test.ts` | 9 | 9 | 0 |
+| `src/engine/yolo.test.ts` | 4 | 4 | 0 |
 | `src/hooks/useReconnectingWebSocket.test.tsx` | 10 | 10 | 0 |
 | `src/lib/api.test.ts` | 16 | 16 | 0 |
 | `src/lib/boxes.test.ts` | 15 | 15 | 0 |
+| `src/lib/live.test.ts` | 2 | 2 | 0 |
 | `src/lib/stats.test.ts` | 4 | 4 | 0 |
 | `src/lib/violations.test.ts` | 9 | 9 | 0 |
-| Total | 59 | 59 | 0 |
+| `src/lib/zoom.test.ts` | 3 | 3 | 0 |
+| Total | 88 | 88 | 0 |
 
 | ID | Test | Status |
 | --- | --- | --- |
@@ -275,7 +282,7 @@ Catatan validitas: frame berasal dari rekaman video berurutan, sehingga split ac
 
 ## 7. Pengujian sistem
 
-Lingkungan (13 Desember 2026): laptop Windows 11 tanpa GPU, ONNX Runtime CPU, backend lokal (`py -m uvicorn backend.app.main:app --port 8000`) dengan `models/best.onnx`, `TARGET_FPS=1`, filter pengendara mati (bawaan), tiga kamera dummy `samples/cctv_jalan_1.mp4` sampai `cctv_jalan_3.mp4`. Pemeriksaan dilakukan melalui API dan keluaran CLI `ml.detect_video`.
+Lingkungan (13 Desember 2026): laptop Windows 11, inferensi ONNX Runtime di CPU, backend lokal (`py -m uvicorn backend.app.main:app --port 8000`) dengan `models/best.onnx`, `TARGET_FPS=1`, filter pengendara mati (bawaan), tiga kamera dummy `samples/cctv_jalan_1.mp4` sampai `cctv_jalan_3.mp4`. Pemeriksaan dilakukan melalui API dan keluaran CLI `ml.detect_video`.
 
 | ID | Skenario | Langkah | Hasil yang diharapkan | Hasil aktual | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -294,6 +301,26 @@ Lingkungan (13 Desember 2026): laptop Windows 11 tanpa GPU, ONNX Runtime CPU, ba
 | ST-13 | Deploy | Buka frontend Vercel yang terhubung ke backend Docker | Halaman memuat data melalui HTTPS dan WSS | Belum diuji | Belum diuji |
 
 Rekap: 7 lulus (ST-01 sampai ST-05, ST-08, ST-09; ST-04 lulus di sisi API), 1 gagal (ST-11), 5 belum diuji (ST-06, ST-07, ST-10, ST-12, ST-13).
+
+### 7.0 Uji sistem mode browser
+
+Lingkungan (16 Desember 2026): hasil `vite build` dijalankan dengan `vite preview`, Chrome headless pada laptop dengan GPU NVIDIA, dijalankan otomatis dengan skrip Puppeteer.
+
+| ID | Skenario | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| SB-01 | Kecocokan model browser dan Python pada satu frame | 5 deteksi dengan kelas, confidence, dan kotak yang sama pada WebGPU dan WebAssembly | Lulus |
+| SB-02 | Waktu inferensi satu frame 1280 | WebGPU sekitar 89 ms, WebAssembly 4 thread sekitar 1200 ms, pembanding Python CPU sekitar 500 ms | Lulus |
+| SB-03 | Tiga kamera contoh bersamaan dengan GPU | Masing-masing 2,0 frame per detik | Lulus |
+| SB-04 | Jumlah pelanggaran dibanding Python pada video yang sama | Browser 21, 63, dan 15; Python 16, 62, dan 13 | Lulus dengan catatan |
+| SB-05 | Video berputar ulang | Tidak ada catatan ganda | Lulus |
+| SB-06 | Tambah kamera dari file video, termasuk validasi tanpa file | Pesan muncul tanpa file; dengan file, kamera berjalan dan pelanggaran tercatat | Lulus |
+| SB-07 | Kosongkan data | Jumlah pelanggaran kembali nol | Lulus |
+| SB-08 | Uji Gambar | 2 tanpa helm dan 3 helm, 129 ms | Lulus |
+| SB-09 | GPU dimatikan | Beralih ke WebAssembly dan tetap mendeteksi, sekitar 0,1 frame per detik per kamera | Lulus dengan catatan |
+| SB-10 | Webcam di mode browser | Belum diuji | Belum diuji |
+| SB-11 | URL publik Vercel | Belum diuji | Belum diuji |
+
+Catatan SB-04: frame yang dibaca sama, tetapi konversi warna Chrome berbeda sekitar 1 dari 255 tingkat. Deteksi di dekat ambang 0,25 dapat berubah dan memengaruhi pelacakan. Jumlah pelanggaran ini belum dibandingkan dengan jumlah pengendara sebenarnya.
 
 ### 7.1 Uji offline dengan CLI
 
