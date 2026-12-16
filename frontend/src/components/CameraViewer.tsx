@@ -122,7 +122,7 @@ export function CameraViewer({ camera, live, onClose }: CameraViewerProps) {
               className={`relative h-full w-full will-change-transform ${zoom.dragging ? '' : 'transition-transform duration-150 ease-out'}`}
               style={{ transform: `translate3d(${x}px, ${y}px, 0) scale(${scale})` }}
             >
-              <CameraStream id={camera.id} name={camera.name} running={camera.running} />
+              <CameraStream id={camera.id} name={camera.name} running={camera.running} detailed />
             </div>
           </div>
           <p id={hintId} className="px-4 py-2 text-xs text-wall-muted">

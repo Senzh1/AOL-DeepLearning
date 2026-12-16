@@ -1,3 +1,5 @@
+import { createBrowserApi } from '../engine/browser-api'
+import { engine } from '../engine/engine'
 import { joinUrl, API_URL } from './config'
 import type {
   Camera,
@@ -82,7 +84,7 @@ export function createApiClient(baseUrl: string = API_URL, fetchImpl: FetchLike 
       request<Camera>('/cameras', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
+        body: JSON.stringify({ name: input.name, source: input.source }),
       }),
     deleteCamera: (id: CameraId) => request<void>(cameraPath(id), { method: 'DELETE' }),
     streamUrl: (id: CameraId) => joinUrl(baseUrl, `${cameraPath(id)}/stream`),
@@ -107,7 +109,7 @@ export function createApiClient(baseUrl: string = API_URL, fetchImpl: FetchLike 
 
 export type ApiClient = ReturnType<typeof createApiClient>
 
-export const api = createApiClient()
+export const api: ApiClient = engine ? createBrowserApi(engine) : createApiClient()
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message

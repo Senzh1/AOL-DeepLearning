@@ -5,6 +5,7 @@ import { ErrorState } from '../components/ErrorState'
 import { FilterSheet } from '../components/FilterSheet'
 import { PageHeader } from '../components/PageHeader'
 import { Pagination } from '../components/Pagination'
+import { ResetDataDialog } from '../components/ResetDataDialog'
 import { SearchField } from '../components/SearchField'
 import { Select } from '../components/Select'
 import { ViolationDialog } from '../components/ViolationDialog'
@@ -14,6 +15,7 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useLive } from '../hooks/useLive'
 import { useViolations } from '../hooks/useViolations'
 import { errorMessage } from '../lib/api'
+import { BROWSER_MODE } from '../lib/config'
 import { VIOLATIONS_PAGE_SIZE } from '../lib/constants'
 import { buttonClass, panelClass } from '../lib/ui'
 import { STATUS_LABEL, VIOLATION_STATUSES, isViolationStatus, replaceViolation } from '../lib/violations'
@@ -42,6 +44,7 @@ export function ViolationsPage() {
   const appliedSearch = useRef(debounced)
   const [selected, setSelected] = useState<Violation | null>(null)
   const [incoming, setIncoming] = useState(0)
+  const [resetting, setResetting] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const violations = useViolations({ limit: VIOLATIONS_PAGE_SIZE, offset, camera_id: cameraId, status, q: q || undefined })
   const cameras = useCameras(null)
@@ -147,11 +150,20 @@ export function ViolationsPage() {
         title="Pelanggaran"
         description="Setiap pengendara tanpa helm yang terekam masuk ke sini sebagai Menunggu verifikasi. Periksa bukti, isi nomor polisi, lalu sahkan atau tolak."
         actions={
+          <>
+          {BROWSER_MODE ? (
+            <button type="button" className={buttonClass('ghost')} onClick={() => setResetting(true)}>
+              Kosongkan data
+            </button>
+          ) : null}
           <button type="button" className={buttonClass('secondary')} onClick={refresh} disabled={violations.loading}>
             {violations.loading && !firstLoad ? 'Memuat...' : incoming > 0 ? `Muat ulang, ${incoming} baru` : 'Muat ulang'}
           </button>
+          </>
         }
       />
+
+      <ResetDataDialog open={resetting} onClose={() => setResetting(false)} onReset={refresh} />
 
       {violations.error ? (
         <div className="mb-4">

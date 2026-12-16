@@ -34,6 +34,7 @@ export interface Camera {
 export interface NewCamera {
   name: string
   source: string
+  file?: File
 }
 
 export type Box = [number, number, number, number]

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiveContext, type LiveCameraStatus, type LiveContextValue } from '../context/live-context'
-import { useReconnectingWebSocket } from '../hooks/useReconnectingWebSocket'
+import { useLiveSource } from '../hooks/useLiveSource'
 import { useStoredBoolean } from '../hooks/useStoredBoolean'
 import { useToast } from '../hooks/useToast'
 import { WS_URL } from '../lib/config'
 import { SOUND_KEY } from '../lib/constants'
 import { toLevel } from '../lib/levels'
-import { burstToast, nextBurst, parseLiveMessage } from '../lib/live'
+import { burstToast, nextBurst } from '../lib/live'
 import { playViolationTone, unlockAudio } from '../lib/sound'
-import type { Violation } from '../types/api'
+import type { LiveMessage, Violation } from '../types/api'
 import type { LiveProviderProps, ViolationBurst } from '../types/ui'
 
 const EMPTY_COUNTS = { riders: 0, helm: 0, no_helm: 0 }
@@ -29,9 +29,7 @@ export function LiveProvider({ children, url = WS_URL }: LiveProviderProps) {
   }, [soundEnabled])
 
   const handleMessage = useCallback(
-    (raw: unknown) => {
-      const message = parseLiveMessage(raw)
-      if (!message) return
+    (message: LiveMessage) => {
       if (message.type === 'status') {
         const key = String(message.camera_id)
         setStatuses((current) => ({
@@ -58,7 +56,7 @@ export function LiveProvider({ children, url = WS_URL }: LiveProviderProps) {
     [push],
   )
 
-  const socket = useReconnectingWebSocket(url, handleMessage)
+  const socket = useLiveSource(handleMessage, url)
 
   const setSoundEnabled = useCallback(
     (value: boolean) => {

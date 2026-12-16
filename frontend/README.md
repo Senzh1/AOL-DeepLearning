@@ -11,28 +11,32 @@ Sistem tidak pernah menerbitkan tilang secara otomatis. Setiap deteksi masuk ke 
 - `/statistik` Statistik: total pelanggaran, hari ini, jumlah per status, keputusan petugas, pelanggaran per kamera dan per jam dalam sehari.
 - `/uji` Uji gambar: unggah atau seret foto, lalu lihat kotak deteksi. Hijau untuk helm, merah untuk pengendara tanpa helm, abu putus-putus untuk kepala tanpa helm yang bukan pengendara motor, dan biru untuk sepeda motor. Ringkasan dan waktu inferensi ditampilkan di samping gambar.
 
-## Menjalankan secara lokal
+## Dua mode
 
-Butuh Node.js 22 dan backend yang sudah berjalan (bawaan `http://127.0.0.1:8000`).
+- Mode browser (bawaan): model `public/model/helm-v1.onnx` berjalan di perangkat pengguna lewat ONNX Runtime Web. WebGPU dipakai bila tersedia, kalau tidak beralih ke WebAssembly. Video contoh ada di `public/contoh/`. Pelanggaran dan foto bukti disimpan di IndexedDB. Video yang sama tidak menghasilkan catatan ganda saat diputar ulang. Tombol Kosongkan data di halaman Pelanggaran memulai rekaman dari awal.
+- Mode server: aktif bila `VITE_API_URL` diisi. Semua data, siaran dan deteksi berasal dari backend FastAPI.
+
+Kode mode browser ada di `src/engine/`: `yolo.ts` (letterbox, dekode, NMS), `tracker.ts` (aturan 3 dari 6 frame), `camera.ts`, `store.ts` dan `detector.worker.ts` (model di Web Worker).
+
+## Menjalankan secara lokal
 
 ```bash
 cd frontend
 npm install
-cp .env.example .env
 npm run dev
 ```
 
-Buka `http://localhost:5173`.
+Buka `http://localhost:5173`. Butuh Node.js 22.
 
 ## Konfigurasi
 
 | Variabel | Keterangan | Bawaan |
 |----------|------------|--------|
-| `VITE_API_URL` | Alamat dasar backend. Alamat WebSocket diturunkan otomatis (`http` menjadi `ws`, `https` menjadi `wss`) dengan path `/ws`. Gambar bukti dari backend (`/snapshots/...`) juga dimuat dari alamat ini. | `http://127.0.0.1:8000` |
+| `VITE_API_URL` | Alamat dasar backend. Kosong berarti mode browser. Alamat WebSocket diturunkan otomatis dengan path `/ws`. | Kosong |
 
 Variabel dibaca saat build, jadi build ulang setelah mengubahnya.
 
-## Endpoint backend yang dipakai
+## Endpoint backend yang dipakai (mode server)
 
 | Metode | Path | Fungsi |
 |--------|------|--------|
@@ -59,15 +63,13 @@ Variabel dibaca saat build, jadi build ulang setelah mengubahnya.
 ## Deploy ke Vercel
 
 1. Impor repositori di Vercel dan pilih `frontend` sebagai Root Directory.
-2. Framework preset Vite, build command `npm run build`, output `dist`. Nilai ini juga tertulis di `vercel.json`.
-3. Tambahkan Environment Variable `VITE_API_URL` yang menunjuk ke backend yang di-deploy di tempat lain, misalnya `https://api.contoh.id`.
+2. Biarkan `VITE_API_URL` kosong untuk mode browser, lalu tekan Deploy.
 
-Catatan penting:
+Catatan:
 
-- Vercel hanya menyajikan frontend. Backend (API, stream MJPEG, gambar bukti dan WebSocket) harus berjalan di server lain.
-- `VITE_API_URL` wajib memakai HTTPS. Halaman Vercel dibuka lewat HTTPS, sehingga browser memblokir permintaan ke backend `http://` dan WebSocket `ws://`.
-- Backend perlu mengizinkan CORS dari domain Vercel.
-- `vercel.json` mengarahkan semua rute ke `index.html` agar `/pelanggaran`, `/statistik` dan `/uji` tetap bisa dibuka langsung atau di-refresh.
+- `vercel.json` mengarahkan semua rute ke `index.html` dan mengirim header isolasi (COOP dan COEP) agar WebAssembly dapat memakai beberapa thread.
+- Kunjungan pertama mengunduh model sekitar 38 MB dan video contoh sekitar 27 MB. Kunjungan berikutnya memakai cache.
+- Untuk mode server, isi `VITE_API_URL` dengan URL HTTPS dan izinkan CORS dari domain Vercel di backend.
 
 ## Struktur
 
@@ -75,6 +77,7 @@ Catatan penting:
 src/
   types/       tipe data API
   lib/         klien API, konfigurasi, logika kotak deteksi, status pelanggaran, statistik
+  engine/      deteksi di browser: model, pelacak, kamera, penyimpanan
   hooks/       hook React (WebSocket, polling, data)
   context/     konteks untuk notifikasi dan data langsung
   components/  komponen antarmuka

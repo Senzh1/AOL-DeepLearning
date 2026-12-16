@@ -16,6 +16,8 @@ export function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl}/${path.replace(/^\/+/, '')}`
 }
 
+export const BROWSER_MODE = (import.meta.env.VITE_API_URL ?? '').trim() === ''
+
 export const API_URL = normalizeBaseUrl(import.meta.env.VITE_API_URL)
 
 export const WS_URL = toWebSocketUrl(API_URL)

@@ -1,5 +1,16 @@
+import { BROWSER_MODE } from '../lib/config'
 import { buttonClass } from '../lib/ui'
 import type { CameraEmptyStateProps } from '../types/ui'
+
+const SOURCES = BROWSER_MODE
+  ? [
+      { title: 'Dari file video', text: 'Pilih rekaman MP4 atau WebM dari perangkat ini.', sample: null },
+      { title: 'Dari webcam', text: 'Pakai kamera laptop atau webcam USB untuk peragaan langsung.', sample: null },
+    ]
+  : [
+      { title: 'Dari file video', text: 'Simpan rekaman di komputer server, lalu isi sumber dengan path file.', sample: 'data/videos/simpang.mp4' },
+      { title: 'Dari kamera CCTV', text: 'Gunakan URL RTSP dari NVR atau kamera IP di persimpangan.', sample: 'rtsp://192.168.1.20:554/Streaming/Channels/101' },
+    ]
 
 export function CameraEmptyState({ onAdd }: CameraEmptyStateProps) {
   return (
@@ -10,22 +21,17 @@ export function CameraEmptyState({ onAdd }: CameraEmptyStateProps) {
         sebagai calon tilang untuk diverifikasi petugas.
       </p>
       <dl className="mt-6 grid max-w-3xl gap-6 sm:grid-cols-2">
-        <div>
-          <dt className="text-sm font-semibold">Dari file video</dt>
-          <dd className="mt-1 text-sm text-wall-muted">Simpan rekaman di komputer server, lalu isi sumber dengan path file.</dd>
-          <dd className="mt-2">
-            <code className="block rounded-control bg-wall-raised px-3 py-2 font-mono text-xs text-wall-ink">data/videos/simpang.mp4</code>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm font-semibold">Dari kamera CCTV</dt>
-          <dd className="mt-1 text-sm text-wall-muted">Gunakan URL RTSP dari NVR atau kamera IP di persimpangan.</dd>
-          <dd className="mt-2">
-            <code className="block rounded-control bg-wall-raised px-3 py-2 font-mono text-xs break-all text-wall-ink">
-              rtsp://admin:sandi@192.168.1.20:554/Streaming/Channels/101
-            </code>
-          </dd>
-        </div>
+        {SOURCES.map((source) => (
+          <div key={source.title}>
+            <dt className="text-sm font-semibold">{source.title}</dt>
+            <dd className="mt-1 text-sm text-wall-muted">{source.text}</dd>
+            {source.sample ? (
+              <dd className="mt-2">
+                <code className="block rounded-control bg-wall-raised px-3 py-2 font-mono text-xs break-all text-wall-ink">{source.sample}</code>
+              </dd>
+            ) : null}
+          </div>
+        ))}
       </dl>
       <button type="button" className={buttonClass('wall', 'mt-8')} onClick={onAdd}>
         Tambah kamera pertama

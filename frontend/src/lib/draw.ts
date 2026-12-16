@@ -16,6 +16,12 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, rect: Rect, colo
   ctx.fillText(text, x + PAD_X, pos.y + LABEL_HEIGHT / 2)
 }
 
+export interface PaintOptions {
+  pixelRatio?: number
+  motorcycles?: number[][]
+  violationsOnly?: boolean
+}
+
 export function drawDetections(
   ctx: CanvasRenderingContext2D,
   detections: Detection[],
@@ -26,6 +32,17 @@ export function drawDetections(
 ): void {
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
   ctx.clearRect(0, 0, target.width, target.height)
+  paintDetections(ctx, detections, source, target, { pixelRatio, motorcycles })
+}
+
+export function paintDetections(
+  ctx: CanvasRenderingContext2D,
+  detections: Detection[],
+  source: Size,
+  target: Size,
+  { pixelRatio = 1, motorcycles = [], violationsOnly = false }: PaintOptions = {},
+): void {
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
   ctx.font = `500 ${FONT_SIZE}px "IBM Plex Sans", system-ui, sans-serif`
   ctx.textBaseline = 'middle'
 
@@ -47,6 +64,7 @@ export function drawDetections(
     ctx.setLineDash(style.dashed ? DASH : [])
     ctx.strokeRect(rect.x, rect.y, rect.width, rect.height)
     ctx.setLineDash([])
+    if (violationsOnly && detection.name === 'helm') continue
     drawLabel(ctx, detectionLabel(detection), rect, style.color, target)
   }
 }

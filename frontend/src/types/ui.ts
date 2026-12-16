@@ -1,3 +1,4 @@
+import type { BrowserEngine } from '../engine/engine'
 import type { ReactNode } from 'react'
 import type { LiveCameraStatus } from '../context/live-context'
 import type {
@@ -103,7 +104,27 @@ export interface CameraStreamProps {
   id: Camera['id']
   name: string
   running: boolean
+  detailed?: boolean
 }
+
+export interface BrowserStreamProps extends CameraStreamProps {
+  engine: BrowserEngine
+}
+
+export interface ResetDataDialogProps {
+  open: boolean
+  onClose: () => void
+  onReset: () => void
+}
+
+export interface VideoFileFieldProps {
+  id: string
+  file: File | null
+  error?: string
+  onChange: (file: File | null) => void
+}
+
+export type SourceKind = 'file' | 'webcam'
 
 export interface CameraEmptyStateProps {
   onAdd: () => void
