@@ -42,3 +42,4 @@ models/
 samples_old/
 !frontend/public/model/*.onnx
 !frontend/public/contoh/*.mp4
+frontend/.vitest/
