@@ -51,8 +51,8 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(option.value)}
               onKeyDown={onKeyDown}
-              className={`min-w-8 rounded-xs px-2.5 font-mono text-sm transition-colors duration-150 ${
-                selected ? 'bg-ink font-semibold text-surface' : 'text-ink-soft hover:bg-sunken hover:text-ink'
+              className={`min-w-8 rounded-xs px-3 text-sm transition-colors duration-150 ${
+                selected ? 'bg-primary font-bold text-surface' : 'text-ink-soft hover:bg-sunken hover:text-ink'
               }`}
             >
               {option.label}

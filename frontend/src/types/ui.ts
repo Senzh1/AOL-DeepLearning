@@ -38,6 +38,7 @@ export interface NavItem {
   label: string
   short: string
   end: boolean
+  tone: string
 }
 
 export interface PageHeaderProps {
@@ -81,6 +82,28 @@ export interface MonitorSummaryProps {
   cameras: Camera[]
   statuses: Record<string, LiveCameraStatus>
   pending: number | undefined
+}
+
+export type HighlightTone = 'biru' | 'ungu' | 'hijau'
+
+export interface HighlightCardProps {
+  tone: HighlightTone
+  value: string
+  title: string
+  detail: string
+  progress: number
+  start: string
+  end: string
+  to?: string
+  art: ReactNode
+}
+
+export interface ArtProps {
+  className?: string
+}
+
+export interface ModelStatusProps {
+  engine: BrowserEngine
 }
 
 export type WallColumns = '1' | '2' | '3'

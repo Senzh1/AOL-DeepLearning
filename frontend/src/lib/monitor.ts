@@ -36,3 +36,8 @@ export function wallHeadline(wall: WallSummary, total: number): string {
   if (wall.levels.waspada > 0) return `${wall.levels.waspada} kamera waspada, belum ada pelanggaran`
   return `Semua ${total} kamera aman`
 }
+
+export function ratio(part: number, total: number): number {
+  if (total <= 0) return 0
+  return Math.min(Math.max(part / total, 0), 1)
+}

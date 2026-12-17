@@ -1,10 +1,18 @@
+import type { ViolationStatus } from '../types/api'
 import type { NavItem, WallColumns, WallSource } from '../types/ui'
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Monitor', short: 'Monitor', end: true },
-  { to: '/pelanggaran', label: 'Pelanggaran', short: 'Pelanggaran', end: false },
-  { to: '/statistik', label: 'Statistik', short: 'Statistik', end: false },
-  { to: '/uji', label: 'Uji gambar', short: 'Uji', end: false },
+  { to: '/', label: 'Monitor', short: 'Monitor', end: true, tone: 'text-vivid-hijau' },
+  { to: '/pelanggaran', label: 'Pelanggaran', short: 'Pelanggaran', end: false, tone: 'text-alarm-fill' },
+  { to: '/statistik', label: 'Statistik', short: 'Statistik', end: false, tone: 'text-vivid-ungu' },
+  { to: '/uji', label: 'Uji gambar', short: 'Uji', end: false, tone: 'text-vivid-biru' },
+]
+
+export const VIOLATION_LINKS: { status: ViolationStatus | null; label: string }[] = [
+  { status: null, label: 'Semua' },
+  { status: 'baru', label: 'Menunggu' },
+  { status: 'valid', label: 'Sah' },
+  { status: 'ditolak', label: 'Ditolak' },
 ]
 
 export const VIOLATIONS_PAGE_SIZE = 25

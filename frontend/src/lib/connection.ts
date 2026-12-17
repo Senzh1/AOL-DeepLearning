@@ -1,3 +1,4 @@
+import type { ModelState } from '../types/engine'
 import { BROWSER_MODE } from './config'
 import type { ConnectionInput, ConnectionProblem } from '../types/ui'
 
@@ -16,4 +17,11 @@ export function connectionProblem({ serverDown, modelLoaded, socketClosed }: Con
     return { title: 'Siaran status terputus.', detail: 'Level kamera dan pelanggaran baru tidak diperbarui otomatis.', canReconnect: true }
   }
   return null
+}
+
+export function modelStatus(state: ModelState): { title: string; detail: string } {
+  if (state.phase === 'failed') return { title: 'Deteksi tidak aktif', detail: 'Model gagal dimuat. Muat ulang halaman.' }
+  if (state.phase === 'loading') return { title: 'Menyiapkan deteksi', detail: `Model terunduh ${Math.round(state.progress * 100)}%` }
+  if (state.provider === 'webgpu') return { title: 'Deteksi aktif', detail: 'Memakai kartu grafis perangkat ini' }
+  return { title: 'Deteksi aktif, lambat', detail: 'Kartu grafis tidak tersedia' }
 }

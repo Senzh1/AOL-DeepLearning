@@ -6,7 +6,6 @@ import { CameraWall } from '../components/CameraWall'
 import { CameraWallSkeleton } from '../components/CameraWallSkeleton'
 import { ErrorState } from '../components/ErrorState'
 import { MonitorSummary } from '../components/MonitorSummary'
-import { PageHeader } from '../components/PageHeader'
 import { RemoveCameraDialog } from '../components/RemoveCameraDialog'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { Switch } from '../components/Switch'
@@ -19,7 +18,7 @@ import { useStoredChoice } from '../hooks/useStoredChoice'
 import { engine } from '../engine/engine'
 import { errorMessage } from '../lib/api'
 import { QUEUE_SIZE, WALL_COLUMN_OPTIONS, WALL_COLUMNS_KEY, WALL_SOURCE_KEY, WALL_SOURCE_OPTIONS } from '../lib/constants'
-import { buttonClass } from '../lib/ui'
+import { buttonClass, panelClass } from '../lib/ui'
 import { replaceViolation } from '../lib/violations'
 import type { Camera, Violation } from '../types/api'
 import type { WallColumns, WallSource } from '../types/ui'
@@ -64,25 +63,17 @@ export function MonitorPage() {
 
   return (
     <>
-      <PageHeader
-        title="Monitor"
-        description="Siaran langsung semua kamera. Pengendara tanpa helm ditandai otomatis lalu masuk antrean verifikasi petugas."
-        actions={
-          <>
-            {engine ? <SegmentedControl label="Sumber" value={source} options={WALL_SOURCE_OPTIONS} onChange={(next) => void changeSource(next)} /> : null}
-            <SegmentedControl label="Kolom" value={columns} options={WALL_COLUMN_OPTIONS} onChange={setColumns} />
-            <Switch
-              checked={live.soundEnabled}
-              onChange={live.setSoundEnabled}
-              label="Suara peringatan"
-              description={live.soundEnabled ? 'Berbunyi saat ada pelanggaran' : 'Senyap'}
-            />
-            <button type="button" className={buttonClass('primary')} onClick={() => setAdding(true)}>
-              Tambah kamera
-            </button>
-          </>
-        }
-      />
+      <h1 className="sr-only">Monitor</h1>
+      <div className={`${panelClass} mb-7 flex flex-wrap items-center gap-x-7 gap-y-3 px-5 py-3`} role="group" aria-label="Pengaturan monitor">
+        {engine ? <SegmentedControl label="Sumber" value={source} options={WALL_SOURCE_OPTIONS} onChange={(next) => void changeSource(next)} /> : null}
+        <div className="hidden md:block">
+          <SegmentedControl label="Kolom" value={columns} options={WALL_COLUMN_OPTIONS} onChange={setColumns} />
+        </div>
+        <Switch checked={live.soundEnabled} onChange={live.setSoundEnabled} label="Suara peringatan" />
+        <button type="button" className={buttonClass('primary', 'sm:ml-auto')} onClick={() => setAdding(true)}>
+          Tambah kamera
+        </button>
+      </div>
 
       {list.length > 0 ? <MonitorSummary cameras={list} statuses={live.statuses} pending={queue.data?.total} /> : null}
 
@@ -97,7 +88,7 @@ export function MonitorPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
           {firstLoad ? <CameraWallSkeleton columns={columns} /> : null}
           {!firstLoad && list.length === 0 && !showError ? <CameraEmptyState onAdd={() => setAdding(true)} /> : null}

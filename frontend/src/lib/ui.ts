@@ -1,7 +1,7 @@
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'confirm' | 'wall'
 
 const base =
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-control px-3.5 h-9 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55'
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-control px-3.5 h-9 text-sm font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55'
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-surface hover:bg-primary-hover active:bg-ink',
@@ -19,7 +19,7 @@ export function buttonClass(variant: ButtonVariant = 'secondary', extra = ''): s
 export const inputClass =
   'h-9 w-full rounded-control border border-line-strong/70 bg-surface px-3 text-sm text-ink placeholder:text-muted transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-alarm-line aria-[invalid=true]:ring-alarm-line/20'
 
-export const panelClass = 'rounded-panel border border-line bg-surface'
+export const panelClass = 'rounded-panel bg-surface shadow-raised'
 
 export const labelClass = 'text-xs font-medium text-ink-soft'
 
