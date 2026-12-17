@@ -173,7 +173,7 @@ Bobot model tidak ikut di dalam image, jadi sediakan `best.onnx` di `/app/models
 ```powershell
 py -m pytest tests -q          # 53 unit test modul ml/
 py -m pytest backend/tests -q  # 19 integration test API
-cd frontend; npx vitest run    # 94 unit test frontend
+cd frontend; npx vitest run    # 95 unit test frontend
 ```
 
 Hasil lengkap ada di [docs/pengujian.md](docs/pengujian.md).

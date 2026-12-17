@@ -21,6 +21,7 @@ export function connectionProblem({ serverDown, modelLoaded, socketClosed }: Con
 
 export function modelStatus(state: ModelState): { title: string; detail: string } {
   if (state.phase === 'failed') return { title: 'Deteksi tidak aktif', detail: 'Model gagal dimuat. Muat ulang halaman.' }
+  if (state.phase === 'loading' && state.progress >= 1) return { title: 'Menyiapkan deteksi', detail: 'Model selesai diunduh' }
   if (state.phase === 'loading') return { title: 'Menyiapkan deteksi', detail: `Model terunduh ${Math.round(state.progress * 100)}%` }
   if (state.provider === 'webgpu') return { title: 'Deteksi aktif', detail: 'Memakai kartu grafis perangkat ini' }
   return { title: 'Deteksi aktif, lambat', detail: 'Kartu grafis tidak tersedia' }

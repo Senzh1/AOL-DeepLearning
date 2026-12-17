@@ -2,6 +2,8 @@ import type { TrackerConfig } from '../types/engine'
 
 export const MODEL_URL = '/model/helm-v2.onnx'
 
+export const MODEL_BYTES = 38179892
+
 export const INPUT_SIZE = 1280
 
 export const INPUT_STRIDE = 32

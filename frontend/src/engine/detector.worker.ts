@@ -2,7 +2,7 @@ import * as ort from 'onnxruntime-web/webgpu'
 import runtimeUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
 import type { Provider, WorkerRequest, WorkerResponse } from '../types/engine'
-import { INPUT_SIZE } from './constants'
+import { INPUT_SIZE, MODEL_BYTES } from './constants'
 import { decode, letterbox, toTensor } from './yolo'
 
 const MAX_THREADS = 4
@@ -24,7 +24,6 @@ function send(message: WorkerResponse): void {
 async function download(url: string): Promise<Uint8Array> {
   const response = await fetch(url)
   if (!response.ok || !response.body) throw new Error(`Berkas model tidak dapat diunduh (${response.status}).`)
-  const total = Number(response.headers.get('content-length')) || 0
   const reader = response.body.getReader()
   const chunks: Uint8Array[] = []
   let received = 0
@@ -34,12 +33,13 @@ async function download(url: string): Promise<Uint8Array> {
     if (done) break
     chunks.push(value)
     received += value.length
-    const progress = total > 0 ? Math.min(received / total, 1) : 0
+    const progress = Math.min(received / MODEL_BYTES, 1)
     if (progress - reported >= 0.01) {
       reported = progress
       send({ type: 'progress', progress })
     }
   }
+  send({ type: 'progress', progress: 1 })
   const bytes = new Uint8Array(received)
   let offset = 0
   for (const chunk of chunks) {
