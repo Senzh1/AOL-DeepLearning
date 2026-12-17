@@ -27,7 +27,7 @@ class Detection:
 
 @dataclass(frozen=True)
 class ViolationConfig:
-    conf: float = 0.25
+    conf: float = 0.4
     window: int = 6
     min_hits: int = 3
     max_missed: int = 4

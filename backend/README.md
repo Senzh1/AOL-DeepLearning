@@ -39,7 +39,7 @@ Dokumentasi API interaktif tersedia di `http://localhost:8000/docs`.
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
 | `MODEL_PATH` | `models/best.onnx` | Jika tidak ada, dicoba `models/best.pt` |
-| `CONF` | `0.25` | Ambang confidence deteksi kepala (dipilih dari data validasi) |
+| `CONF` | `0.4` | Ambang confidence deteksi kepala (dipilih dari data validasi) |
 | `IMGSZ` | `1280` | Ukuran input model, harus sama dengan ukuran ekspor ONNX |
 | `TRACK_WINDOW` | `6` | Jumlah frame terakhir yang dinilai per pengendara |
 | `TRACK_MIN_HITS` | `3` | Minimal frame tanpa helm sebelum pelanggaran dicatat |

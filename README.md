@@ -9,8 +9,8 @@ Proyek akhir (AOL) mata kuliah Deep Learning, domain Transportasi.
 | Komponen | Isi |
 | --- | --- |
 | Dataset | Kaggle `edutjie/helmet-detection-in-indonesia`, 590 frame 2400x1080 dari CCTV jalan Jakarta, kelas `helm` dan `no_helm` |
-| Model utama | YOLO11s (Ultralytics 8.4.219), imgsz 1280, AdamW, cosine LR, 150 epoch, patience 40, diekspor ke ONNX |
-| Hasil model (test) | mAP50 0,955, mAP50-95 0,688; pada ambang 0,25: precision pelanggaran 0,914, recall 0,934, wrong ticket rate 0,005 |
+| Model utama | YOLO11s (Ultralytics 8.4.219) versi 2, imgsz 1280, AdamW, cosine LR, maksimal 100 epoch, dilatih dengan dua dataset tambahan dan salinan resolusi rendah, diekspor ke ONNX |
+| Hasil model (test) | mAP50 0,941, mAP50-95 0,667; pada ambang 0,40: precision pelanggaran 0,935, recall 0,873, wrong ticket rate 0,006 |
 | Filter pengendara | Opsional, mati secara bawaan: YOLO11n COCO (kelas motorcycle), kepala hanya dihitung jika berada di atas sepeda motor |
 | Pelacakan | Tracker IoU dan jarak pusat, pelanggaran dikonfirmasi jika kepala yang sama terlihat tanpa helm di minimal 3 dari 6 frame terakhir |
 | Backend | FastAPI, MJPEG stream, WebSocket, SQLite, foto bukti dan snapshot |
@@ -108,7 +108,7 @@ Alternatif tanpa dashboard, deteksi langsung dari terminal:
 py -m ml.detect_video --weights models/best.onnx --source samples/cctv_jalan_1.mp4 --out runs/demo.mp4 --evidence runs/bukti --events runs/events.csv
 ```
 
-Gunakan `--source 0` untuk webcam dan `--show` untuk menampilkan jendela pratinjau. Ambang bawaan `--conf` adalah 0,25 (hasil pemilihan di data validasi).
+Gunakan `--source 0` untuk webcam dan `--show` untuk menampilkan jendela pratinjau. Ambang bawaan `--conf` adalah 0,40 (hasil pemilihan di data validasi).
 
 Filter pengendara bersifat opsional (`--rider-filter` di CLI, `RIDER_FILTER=true` di backend) dan mati secara bawaan. Pada uji sistem, detektor sepeda motor COCO hampir tidak menemukan motor pada rekaman CCTV dataset (perbedaan domain), sehingga filter menolak semua kepala dan tidak ada pelanggaran tercatat. Secara bawaan sistem mengandalkan model helm yang hanya dilatih dengan label kepala pengendara, dan setiap catatan tetap diverifikasi petugas.
 
@@ -125,7 +125,20 @@ Opsi `--extra` menambah dua dataset publik (`aryanvaid13/indian-helmet-detection
 
 Keluaran kernel berisi `best.pt`, `best.onnx`, dan `metrics.json` (mAP per kelas, metrik pelanggaran, ambang terpilih). Salin `best.onnx` ke `models/best.onnx`.
 
-Run final (13 Desember 2026, Kaggle 2 GPU T4): 150 epoch dalam 0,617 jam (sekitar 37 menit). Hasil tersimpan lokal di `runs/kaggle_helm/out/` (`metrics.json`, kurva `train/results.png`, `train/BoxPR_curve.png`, `train/confusion_matrix_normalized.png`, contoh prediksi `train/val_batch0_pred.jpg`). Ringkasan metrik ada di [docs/pengujian.md](docs/pengujian.md) bagian 6.
+Versi 2 (17 Desember 2026, Kaggle 2 GPU T4, 1,85 jam) dibandingkan dengan versi 1 pada data uji yang sama. Ambang versi 1 adalah 0,25 dan versi 2 adalah 0,40, keduanya dipilih di data validasi.
+
+| Data uji | Versi | mAP50 | Precision pelanggaran | Recall pelanggaran |
+| --- | --- | --- | --- | --- |
+| Asli, 59 frame | 1 | 0,955 | 0,914 | 0,934 |
+| Asli, 59 frame | 2 | 0,941 | 0,935 | 0,873 |
+| Asli, resolusi rendah | 1 | 0,897 | 0,872 | 0,829 |
+| Asli, resolusi rendah | 2 | 0,924 | 0,899 | 0,834 |
+| Dataset tambahan | 1 | 0,000 | 0,000 | 0,000 |
+| Dataset tambahan | 2 | 0,711 | 0,730 | 0,600 |
+
+Versi 2 dipakai karena CCTV langsung beresolusi 640x360. Pada data uji asli versi 2 melewatkan lebih banyak pelanggaran. Angka di folder `docs/` berasal dari versi 1.
+
+Run versi 1 (13 Desember 2026, Kaggle 2 GPU T4): 150 epoch dalam 0,617 jam (sekitar 37 menit). Hasil tersimpan lokal di `runs/kaggle_helm/out/` (`metrics.json`, kurva `train/results.png`, `train/BoxPR_curve.png`, `train/confusion_matrix_normalized.png`, contoh prediksi `train/val_batch0_pred.jpg`). Ringkasan metrik ada di [docs/pengujian.md](docs/pengujian.md) bagian 6.
 
 ## Deployment
 

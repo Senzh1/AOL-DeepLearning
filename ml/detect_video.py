@@ -144,7 +144,7 @@ def run(
     rider_model=None,
     out: Path | None = None,
     evidence_dir: Path | None = None,
-    conf: float = 0.25,
+    conf: float = 0.4,
     imgsz: int = 1280,
     fps: float = 2.0,
     window: int = 6,
@@ -254,7 +254,7 @@ def parse_args(argv=None):
     parser.add_argument("--rider-filter", action="store_true")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--evidence", type=Path)
-    parser.add_argument("--conf", type=float, default=0.25)
+    parser.add_argument("--conf", type=float, default=0.4)
     parser.add_argument("--imgsz", type=int, default=1280)
     parser.add_argument("--fps", type=float, default=2.0)
     parser.add_argument("--window", type=int, default=6)

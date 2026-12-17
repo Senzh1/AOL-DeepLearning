@@ -124,5 +124,5 @@ def test_run_bad_source(tmp_path: Path):
 
 def test_parse_args_defaults():
     args = parse_args(["--weights", "w.onnx", "--source", "0"])
-    assert args.conf == 0.25 and args.imgsz == 1280 and args.fps == 2.0
+    assert args.conf == 0.4 and args.imgsz == 1280 and args.fps == 2.0
     assert args.rider_weights == "yolo11n.pt" and args.rider_filter is False

@@ -1,12 +1,12 @@
 import type { TrackerConfig } from '../types/engine'
 
-export const MODEL_URL = '/model/helm-v1-dinamis.onnx'
+export const MODEL_URL = '/model/helm-v2.onnx'
 
 export const INPUT_SIZE = 1280
 
 export const INPUT_STRIDE = 32
 
-export const CONFIDENCE = 0.25
+export const CONFIDENCE = 0.4
 
 export const NMS_IOU = 0.7
 

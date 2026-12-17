@@ -13,7 +13,7 @@ Sistem tidak pernah menerbitkan tilang secara otomatis. Setiap deteksi masuk ke 
 
 ## Dua mode
 
-- Mode browser (bawaan): model `public/model/helm-v1-dinamis.onnx` berjalan di perangkat pengguna lewat ONNX Runtime Web. WebGPU dipakai bila tersedia, kalau tidak beralih ke WebAssembly. Video contoh ada di `public/contoh/`. Pelanggaran dan foto bukti disimpan di IndexedDB. Video yang sama tidak menghasilkan catatan ganda saat diputar ulang. Tombol Kosongkan data di halaman Pelanggaran memulai rekaman dari awal.
+- Mode browser (bawaan): model `public/model/helm-v2.onnx` berjalan di perangkat pengguna lewat ONNX Runtime Web. WebGPU dipakai bila tersedia, kalau tidak beralih ke WebAssembly. Video contoh ada di `public/contoh/`. Pelanggaran dan foto bukti disimpan di IndexedDB. Video yang sama tidak menghasilkan catatan ganda saat diputar ulang. Tombol Kosongkan data di halaman Pelanggaran memulai rekaman dari awal.
 - Mode server: aktif bila `VITE_API_URL` diisi. Semua data, siaran dan deteksi berasal dari backend FastAPI.
 
 Sumber kamera di mode browser: video contoh, CCTV publik Jakarta, bagikan layar, webcam dan file video. CCTV Jakarta diputar dengan hls.js dan dianalisis sampai 5 frame per detik per kamera. Kecepatan itu tercapai dengan GPU NVIDIA RTX 3050 untuk dua kamera, sedangkan GPU terintegrasi AMD mencapai sekitar 2 frame per detik.

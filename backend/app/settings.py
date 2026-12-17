@@ -15,7 +15,7 @@ FALSE_VALUES = frozenset({"0", "false", "no", "off"})
 @dataclass(frozen=True)
 class Settings:
     model_path: str = "models/best.onnx"
-    conf: float = 0.25
+    conf: float = 0.4
     imgsz: int = 1280
     track_window: int = 6
     track_min_hits: int = 3
