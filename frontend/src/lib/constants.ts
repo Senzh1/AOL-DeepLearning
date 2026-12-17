@@ -1,4 +1,4 @@
-import type { NavItem, WallColumns } from '../types/ui'
+import type { NavItem, WallColumns, WallSource } from '../types/ui'
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Monitor', short: 'Monitor', end: true },
@@ -20,5 +20,12 @@ export const WALL_COLUMN_OPTIONS: { value: WallColumns; label: string }[] = [
 ]
 
 export const WALL_COLUMNS_KEY = 'tilang-helm:kolom'
+
+export const WALL_SOURCE_OPTIONS: { value: WallSource; label: string }[] = [
+  { value: 'contoh', label: 'Video contoh' },
+  { value: 'langsung', label: 'CCTV Jakarta' },
+]
+
+export const WALL_SOURCE_KEY = 'tilang-helm:sumber'
 
 export const SOUND_KEY = 'tilang-helm:suara'

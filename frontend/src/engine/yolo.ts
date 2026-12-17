@@ -1,6 +1,6 @@
 import type { Box, ClassName, Detection } from '../types/api'
 import type { Letterbox } from '../types/engine'
-import { CONFIDENCE, INPUT_SIZE, MAX_DETECTIONS, NMS_IOU } from './constants'
+import { CONFIDENCE, INPUT_SIZE, INPUT_STRIDE, MAX_DETECTIONS, NMS_IOU } from './constants'
 import { iou } from './geometry'
 
 const CLASS_NAMES: ClassName[] = ['helm', 'no_helm']
@@ -9,7 +9,17 @@ export function letterbox(width: number, height: number, size = INPUT_SIZE): Let
   const scale = Math.min(size / width, size / height)
   const w = Math.round(width * scale)
   const h = Math.round(height * scale)
-  return { scale, width: w, height: h, left: Math.max(0, Math.round((size - w) / 2 - 0.1)), top: Math.max(0, Math.round((size - h) / 2 - 0.1)) }
+  const inputWidth = Math.ceil(w / INPUT_STRIDE) * INPUT_STRIDE
+  const inputHeight = Math.ceil(h / INPUT_STRIDE) * INPUT_STRIDE
+  return {
+    inputWidth,
+    inputHeight,
+    scale,
+    width: w,
+    height: h,
+    left: Math.max(0, Math.round((inputWidth - w) / 2 - 0.1)),
+    top: Math.max(0, Math.round((inputHeight - h) / 2 - 0.1)),
+  }
 }
 
 export function toTensor(pixels: Uint8ClampedArray): Float32Array {
@@ -27,7 +37,7 @@ export function suppress(detections: Detection[], threshold = NMS_IOU): Detectio
   const kept: Detection[] = []
   for (const candidate of [...detections].sort((a, b) => b.conf - a.conf)) {
     if (kept.length >= MAX_DETECTIONS) break
-    if (!kept.some((other) => other.cls === candidate.cls && iou(other.box, candidate.box) > threshold)) kept.push(candidate)
+    if (!kept.some((other) => iou(other.box, candidate.box) > threshold)) kept.push(candidate)
   }
   return kept
 }

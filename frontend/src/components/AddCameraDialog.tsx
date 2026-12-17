@@ -1,23 +1,35 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useCreateCamera } from '../hooks/useCameraActions'
 import { errorMessage } from '../lib/api'
+import { PUBLIC_CCTV, PUBLIC_CCTV_PAGE } from '../lib/cctv'
 import { BROWSER_MODE } from '../lib/config'
 import { buttonClass, inputClass } from '../lib/ui'
 import { validateBrowserCamera, validateCamera, type CameraFieldErrors } from '../lib/validation'
-import type { AddCameraDialogProps, SourceKind } from '../types/ui'
+import type { SourceKind } from '../types/api'
+import type { AddCameraDialogProps } from '../types/ui'
 import { Dialog } from './Dialog'
-import { SegmentedControl } from './SegmentedControl'
+import { Select } from './Select'
 import { VideoFileField } from './VideoFileField'
 
 const SOURCE_OPTIONS: { value: SourceKind; label: string }[] = [
-  { value: 'file', label: 'File video' },
+  { value: 'cctv', label: 'CCTV publik Jakarta' },
+  { value: 'screen', label: 'Bagikan layar atau tab' },
   { value: 'webcam', label: 'Webcam' },
+  { value: 'file', label: 'File video' },
 ]
+
+const PUBLIC_CCTV_OPTIONS = PUBLIC_CCTV.map((camera) => ({ value: camera.id, label: camera.name }))
+
+const SOURCE_HINT: Record<Exclude<SourceKind, 'file' | 'cctv'>, string> = {
+  screen: 'Setelah disimpan, pilih tab yang memutar video atau siaran CCTV. Suara tidak ikut direkam.',
+  webcam: 'Browser akan meminta izin memakai webcam setelah kamera disimpan.',
+}
 
 export function AddCameraDialog({ open, onClose, onCreated }: AddCameraDialogProps) {
   const [name, setName] = useState('')
   const [source, setSource] = useState('')
-  const [kind, setKind] = useState<SourceKind>('file')
+  const [kind, setKind] = useState<SourceKind>('cctv')
+  const [cctv, setCctv] = useState(PUBLIC_CCTV[0].id)
   const [file, setFile] = useState<File | null>(null)
   const [errors, setErrors] = useState<CameraFieldErrors>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -47,7 +59,7 @@ export function AddCameraDialog({ open, onClose, onCreated }: AddCameraDialogPro
     }
     setSubmitError(null)
     try {
-      const camera = await create({ name: name.trim(), source: source.trim(), file: kind === 'file' ? (file ?? undefined) : undefined })
+      const camera = await create({ name: name.trim(), source: source.trim(), kind, cctv, file: kind === 'file' ? (file ?? undefined) : undefined })
       setName('')
       setSource('')
       setFile(null)
@@ -57,6 +69,30 @@ export function AddCameraDialog({ open, onClose, onCreated }: AddCameraDialogPro
       setSubmitError(errorMessage(error))
     }
   }
+
+  const nameField = (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`${formId}-name`} className="text-sm font-medium text-ink">
+        Nama kamera
+      </label>
+      <input
+        ref={nameRef}
+        id={`${formId}-name`}
+        className={inputClass}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder="Contoh: Simpang Lima arah utara"
+        aria-invalid={Boolean(errors.name)}
+        aria-describedby={errors.name ? `${formId}-name-error` : undefined}
+        autoFocus
+      />
+      {errors.name ? (
+        <p id={`${formId}-name-error`} className="text-xs font-medium text-alarm-strong">
+          {errors.name}
+        </p>
+      ) : null}
+    </div>
+  )
 
   return (
     <Dialog
@@ -77,34 +113,25 @@ export function AddCameraDialog({ open, onClose, onCreated }: AddCameraDialogPro
       }
     >
       <form id={formId} noValidate onSubmit={submit} className="flex w-full flex-col gap-5 sm:w-[min(34rem,calc(100vw-4.5rem))]">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${formId}-name`} className="text-sm font-medium text-ink">
-            Nama kamera
-          </label>
-          <input
-            ref={nameRef}
-            id={`${formId}-name`}
-            className={inputClass}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Contoh: Simpang Lima arah utara"
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? `${formId}-name-error` : undefined}
-            autoFocus
-          />
-          {errors.name ? (
-            <p id={`${formId}-name-error`} className="text-xs font-medium text-alarm-strong">
-              {errors.name}
-            </p>
-          ) : null}
-        </div>
+        {!BROWSER_MODE || kind !== 'cctv' ? nameField : null}
         {BROWSER_MODE ? (
           <>
-            <SegmentedControl label="Sumber" value={kind} options={SOURCE_OPTIONS} onChange={setKind} />
-            {kind === 'file' ? (
+            <Select label="Sumber" value={kind} options={SOURCE_OPTIONS} onChange={(value) => setKind(value as SourceKind)} />
+            {kind === 'cctv' ? (
+              <>
+                <Select label="Lokasi" value={cctv} options={PUBLIC_CCTV_OPTIONS} onChange={setCctv} />
+                <p className="text-sm text-ink-soft">
+                  Siaran langsung dari{' '}
+                  <a href={PUBLIC_CCTV_PAGE} target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-3">
+                    CCTV Publik DKI Jakarta
+                  </a>
+                  . Kamera dapat mati sewaktu-waktu.
+                </p>
+              </>
+            ) : kind === 'file' ? (
               <VideoFileField id={`${formId}-file`} file={file} error={errors.source} onChange={setFile} />
             ) : (
-              <p className="text-sm text-ink-soft">Browser akan meminta izin memakai webcam setelah kamera disimpan.</p>
+              <p className="text-sm text-ink-soft">{SOURCE_HINT[kind]}</p>
             )}
             <p className="text-xs text-muted">Kamera tambahan hilang saat halaman dimuat ulang. Pelanggaran yang tercatat tetap tersimpan.</p>
           </>

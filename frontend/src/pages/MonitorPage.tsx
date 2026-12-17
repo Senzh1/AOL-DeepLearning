@@ -16,12 +16,15 @@ import { useCameras } from '../hooks/useCameras'
 import { useLive } from '../hooks/useLive'
 import { useRecentViolations } from '../hooks/useRecentViolations'
 import { useStoredChoice } from '../hooks/useStoredChoice'
+import { engine } from '../engine/engine'
 import { errorMessage } from '../lib/api'
-import { QUEUE_SIZE, WALL_COLUMN_OPTIONS, WALL_COLUMNS_KEY } from '../lib/constants'
+import { QUEUE_SIZE, WALL_COLUMN_OPTIONS, WALL_COLUMNS_KEY, WALL_SOURCE_KEY, WALL_SOURCE_OPTIONS } from '../lib/constants'
 import { buttonClass } from '../lib/ui'
 import { replaceViolation } from '../lib/violations'
 import type { Camera, Violation } from '../types/api'
-import type { WallColumns } from '../types/ui'
+import type { WallColumns, WallSource } from '../types/ui'
+
+const SOURCE_VALUES = WALL_SOURCE_OPTIONS.map((option) => option.value)
 
 const COLUMN_VALUES = WALL_COLUMN_OPTIONS.map((option) => option.value)
 
@@ -30,6 +33,7 @@ export function MonitorPage() {
   const queue = useRecentViolations(QUEUE_SIZE, 'baru')
   const live = useLive()
   const [columns, setColumns] = useStoredChoice<WallColumns>(WALL_COLUMNS_KEY, COLUMN_VALUES, '2')
+  const [source, setSource] = useStoredChoice<WallSource>(WALL_SOURCE_KEY, SOURCE_VALUES, 'contoh')
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Camera | null>(null)
   const [selected, setSelected] = useState<Violation | null>(null)
@@ -38,6 +42,15 @@ export function MonitorPage() {
   const list = useMemo(() => cameras.data ?? [], [cameras.data])
   const showError = Boolean(cameras.error)
   const firstLoad = cameras.loading && cameras.data === undefined
+
+  const changeSource = async (next: WallSource) => {
+    if (next === source) return
+    setSource(next)
+    setWatching(null)
+    cameras.setData(() => [])
+    await engine?.showSource(next)
+    cameras.refresh()
+  }
 
   const handleUpdated = (updated: Violation) => {
     queue.setData((current) => {
@@ -56,6 +69,7 @@ export function MonitorPage() {
         description="Siaran langsung semua kamera. Pengendara tanpa helm ditandai otomatis lalu masuk antrean verifikasi petugas."
         actions={
           <>
+            {engine ? <SegmentedControl label="Sumber" value={source} options={WALL_SOURCE_OPTIONS} onChange={(next) => void changeSource(next)} /> : null}
             <SegmentedControl label="Kolom" value={columns} options={WALL_COLUMN_OPTIONS} onChange={setColumns} />
             <Switch
               checked={live.soundEnabled}

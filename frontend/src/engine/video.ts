@@ -26,21 +26,66 @@ export function createVideo(): HTMLVideoElement {
   return video
 }
 
-export async function openFile(video: HTMLVideoElement, url: string): Promise<void> {
+export async function openFile(video: HTMLVideoElement, url: string): Promise<() => void> {
   await once(video, 'loadeddata', () => {
     video.src = url
     video.load()
   })
+  return () => {
+    video.removeAttribute('src')
+    video.load()
+  }
 }
 
-export async function openWebcam(video: HTMLVideoElement): Promise<MediaStream> {
+async function openMedia(video: HTMLVideoElement, stream: MediaStream): Promise<() => void> {
+  video.srcObject = stream
+  await video.play()
+  return () => {
+    stream.getTracks().forEach((track) => track.stop())
+    video.srcObject = null
+  }
+}
+
+export async function openWebcam(video: HTMLVideoElement): Promise<() => void> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('Browser ini tidak mendukung akses webcam.')
   const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 } }, audio: false }).catch(() => {
     throw new Error('Webcam tidak dapat dibuka. Izinkan akses kamera di browser lalu coba lagi.')
   })
-  video.srcObject = stream
-  await video.play()
-  return stream
+  return openMedia(video, stream)
+}
+
+export async function shareScreen(video: HTMLVideoElement): Promise<() => void> {
+  if (!navigator.mediaDevices?.getDisplayMedia) throw new Error('Bagikan layar hanya tersedia di browser laptop atau komputer.')
+  const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false }).catch(() => {
+    throw new Error('Layar belum dibagikan. Pilih tab atau jendela lalu coba lagi.')
+  })
+  return openMedia(video, stream)
+}
+
+export async function openStream(video: HTMLVideoElement, url: string): Promise<() => void> {
+  const { default: Hls } = await import('hls.js')
+  if (!Hls.isSupported()) {
+    const close = await openFile(video, url)
+    await video.play()
+    return close
+  }
+  const hls = new Hls({ liveMaxLatencyDurationCount: 6, liveSyncDurationCount: 2, backBufferLength: 10 })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (data.fatal) reject(new Error('Siaran CCTV tidak dapat dibuka. Kameranya mungkin sedang mati.'))
+      })
+      once(video, 'loadeddata', () => {
+        hls.loadSource(url)
+        hls.attachMedia(video)
+      }).then(resolve, reject)
+    })
+    await video.play()
+  } catch (error) {
+    hls.destroy()
+    throw error
+  }
+  return () => hls.destroy()
 }
 
 export function seek(video: HTMLVideoElement, time: number): Promise<void> {

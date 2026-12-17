@@ -124,7 +124,13 @@ export interface VideoFileFieldProps {
   onChange: (file: File | null) => void
 }
 
-export type SourceKind = 'file' | 'webcam'
+export type WallSource = 'contoh' | 'langsung'
+
+export interface PublicCamera {
+  id: string
+  name: string
+  url: string
+}
 
 export interface CameraEmptyStateProps {
   onAdd: () => void

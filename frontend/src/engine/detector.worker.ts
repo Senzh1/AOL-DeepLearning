@@ -6,6 +6,7 @@ import { INPUT_SIZE } from './constants'
 import { decode, letterbox, toTensor } from './yolo'
 
 const MAX_THREADS = 4
+const WARMUP_HEIGHT = 736
 
 ort.env.wasm.wasmPaths = { mjs: new URL(runtimeUrl, self.location.origin).href, wasm: new URL(wasmUrl, self.location.origin).href }
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(MAX_THREADS, navigator.hardwareConcurrency || 1) : 1
@@ -48,8 +49,8 @@ async function download(url: string): Promise<Uint8Array> {
   return bytes
 }
 
-async function infer(target: ort.InferenceSession, input: Float32Array): Promise<Float32Array> {
-  const tensor = new ort.Tensor('float32', input, [1, 3, INPUT_SIZE, INPUT_SIZE])
+async function infer(target: ort.InferenceSession, input: Float32Array, width: number, height: number): Promise<Float32Array> {
+  const tensor = new ort.Tensor('float32', input, [1, 3, height, width])
   const outputs = await target.run({ [target.inputNames[0]]: tensor })
   const output = outputs[target.outputNames[0]]
   const data = (await output.getData()) as Float32Array
@@ -60,7 +61,7 @@ async function infer(target: ort.InferenceSession, input: Float32Array): Promise
 
 async function open(model: Uint8Array, provider: Provider): Promise<ort.InferenceSession> {
   const created = await ort.InferenceSession.create(model, { executionProviders: [provider] })
-  if (provider === 'webgpu') await infer(created, new Float32Array(3 * INPUT_SIZE * INPUT_SIZE))
+  if (provider === 'webgpu') await infer(created, new Float32Array(3 * INPUT_SIZE * WARMUP_HEIGHT), INPUT_SIZE, WARMUP_HEIGHT)
   return created
 }
 
@@ -86,10 +87,10 @@ async function detect(id: number, bitmap: ImageBitmap): Promise<void> {
     const start = performance.now()
     const box = letterbox(width, height)
     context.fillStyle = 'rgb(114, 114, 114)'
-    context.fillRect(0, 0, INPUT_SIZE, INPUT_SIZE)
+    context.fillRect(0, 0, box.inputWidth, box.inputHeight)
     context.drawImage(bitmap, box.left, box.top, box.width, box.height)
-    const input = toTensor(context.getImageData(0, 0, INPUT_SIZE, INPUT_SIZE).data)
-    const output = await infer(session, input)
+    const input = toTensor(context.getImageData(0, 0, box.inputWidth, box.inputHeight).data)
+    const output = await infer(session, input, box.inputWidth, box.inputHeight)
     const detections = decode(output, box, width, height)
     send({ type: 'result', id, detections, ms: performance.now() - start })
   } catch (error) {

@@ -73,7 +73,7 @@ export function BrowserStream({ engine, id, name, running, detailed = false }: B
         <p className="absolute inset-x-4 text-center text-sm text-wall-ink">{message}</p>
       ) : video.width === 0 ? (
         <p className="absolute inset-x-4 text-center text-xs text-wall-muted tabular-nums">
-          {model.phase === 'loading' ? loadingText(model.progress) : model.phase === 'failed' ? 'Model deteksi gagal dimuat' : 'Membuka video...'}
+          {model.phase === 'loading' ? loadingText(model.progress) : model.phase === 'failed' ? 'Model deteksi gagal dimuat' : 'Menyambung ke kamera...'}
         </p>
       ) : null}
     </div>

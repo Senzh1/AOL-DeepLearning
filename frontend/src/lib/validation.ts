@@ -1,4 +1,4 @@
-import type { SourceKind } from '../types/ui'
+import type { SourceKind } from '../types/api'
 
 export interface CameraFieldErrors {
   name?: string
@@ -14,7 +14,7 @@ export function validateCamera(name: string, source: string): CameraFieldErrors 
 
 export function validateBrowserCamera(name: string, kind: SourceKind, file: File | null): CameraFieldErrors {
   const errors: CameraFieldErrors = {}
-  if (name.trim() === '') errors.name = 'Nama kamera wajib diisi.'
+  if (kind !== 'cctv' && name.trim() === '') errors.name = 'Nama kamera wajib diisi.'
   if (kind === 'file' && !file) errors.source = 'Pilih file video dulu.'
   return errors
 }

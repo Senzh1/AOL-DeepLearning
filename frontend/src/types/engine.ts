@@ -34,6 +34,8 @@ export interface FrameStatus {
 }
 
 export interface Letterbox {
+  inputWidth: number
+  inputHeight: number
   scale: number
   width: number
   height: number
@@ -92,7 +94,7 @@ export interface StoredViolation {
 export type NewStoredViolation = Omit<StoredViolation, 'id' | 'status' | 'plate' | 'note'>
 
 export interface CameraSource {
-  kind: 'file' | 'webcam'
+  kind: 'file' | 'webcam' | 'screen' | 'live'
   url?: string
   label: string
 }

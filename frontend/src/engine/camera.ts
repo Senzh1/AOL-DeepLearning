@@ -1,9 +1,10 @@
 import type { Camera, Level } from '../types/api'
 import type { CameraDependencies, CameraFrame, CameraSource } from '../types/engine'
-import { FRAME_INTERVAL_S } from './constants'
+import { FRAME_INTERVAL_S, LIVE_INTERVAL_S, LIVE_TRACKER_CONFIG, STALE_AFTER_MS, TRACKER_CONFIG } from './constants'
 import { captureEvidence } from './evidence'
+import { openSource } from './sources'
 import { ViolationTracker } from './tracker'
-import { createVideo, openFile, openWebcam, seek } from './video'
+import { createVideo, seek } from './video'
 
 const RETRY_MS = 5000
 const SEEK_OFFSET_S = 0.01
@@ -24,11 +25,13 @@ export class BrowserCamera {
   error: string | null = null
   private readonly source: CameraSource
   private readonly dependencies: CameraDependencies
-  private readonly tracker = new ViolationTracker()
+  private readonly tracker: ViolationTracker
   private readonly video = createVideo()
   private readonly listeners = new Set<() => void>()
   private readonly session = Date.now()
-  private stream: MediaStream | null = null
+  private close: (() => void) | null = null
+  private lastVideoTime = -1
+  private lastVideoChange = 0
   private stopped = false
   private running = true
   private generation = 0
@@ -46,6 +49,7 @@ export class BrowserCamera {
     this.source = source
     this.total = total
     this.dependencies = dependencies
+    this.tracker = new ViolationTracker(source.kind === 'file' ? TRACKER_CONFIG : LIVE_TRACKER_CONFIG)
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -70,19 +74,26 @@ export class BrowserCamera {
   }
 
   async open(): Promise<void> {
-    if (this.source.kind === 'webcam') this.stream = await openWebcam(this.video)
-    else await openFile(this.video, this.source.url ?? '')
+    const close = await openSource(this.video, this.source)
+    if (this.stopped) {
+      close()
+      return
+    }
+    this.close = close
+    this.lastVideoChange = performance.now()
   }
 
   async run(): Promise<void> {
     while (!this.stopped) {
       try {
-        if (!this.video.videoWidth) await this.open()
+        if (!this.close) await this.open()
         this.setRunning(true, null)
         while (!this.stopped) await this.step()
       } catch (error) {
         if (this.stopped) return
+        this.release()
         this.setRunning(false, error instanceof Error ? error.message : 'Kamera berhenti.')
+        if (this.source.kind === 'screen') return
         await wait(RETRY_MS)
       }
     }
@@ -97,13 +108,38 @@ export class BrowserCamera {
 
   stop(): void {
     this.stopped = true
-    this.stream?.getTracks().forEach((track) => track.stop())
-    this.video.removeAttribute('src')
-    this.video.srcObject = null
+    this.release()
     if (this.source.url?.startsWith('blob:')) URL.revokeObjectURL(this.source.url)
     this.frame?.bitmap.close()
     this.frame = null
     this.listeners.clear()
+  }
+
+  private release(): void {
+    this.close?.()
+    this.close = null
+    this.lastVideoTime = -1
+  }
+
+  private async nextFrame(time: number): Promise<boolean> {
+    if (this.source.kind === 'file') {
+      await seek(this.video, time + SEEK_OFFSET_S)
+      return true
+    }
+    if (this.source.kind === 'screen' && this.ended()) throw new Error('Berbagi layar dihentikan. Tambahkan lagi kamera ini untuk melanjutkan.')
+    const now = performance.now()
+    if (this.video.currentTime !== this.lastVideoTime) {
+      this.lastVideoTime = this.video.currentTime
+      this.lastVideoChange = now
+      return true
+    }
+    if (this.source.kind !== 'screen' && now - this.lastVideoChange > STALE_AFTER_MS) throw new Error('Siaran terputus. Menyambung ulang...')
+    return false
+  }
+
+  private ended(): boolean {
+    const stream = this.video.srcObject
+    return !(stream instanceof MediaStream) || stream.getTracks().every((track) => track.readyState === 'ended')
   }
 
   private setRunning(running: boolean, error: string | null): void {
@@ -113,11 +149,17 @@ export class BrowserCamera {
   }
 
   private async step(): Promise<void> {
-    await untilVisible()
+    if (document.hidden) {
+      await untilVisible()
+      this.lastVideoChange = performance.now()
+    }
     const started = performance.now()
     const generation = this.generation
     const time = this.time
-    if (this.source.kind === 'file') await seek(this.video, time + SEEK_OFFSET_S)
+    if (!(await this.nextFrame(time))) {
+      await wait(LIVE_INTERVAL_S * 500)
+      return
+    }
     const bitmap = await createImageBitmap(this.video)
     const { detections } = await this.dependencies.detect(await createImageBitmap(bitmap)).catch((error: unknown) => {
       bitmap.close()
@@ -163,11 +205,12 @@ export class BrowserCamera {
       ts: now,
     })
     this.advance()
-    await wait(Math.max(0, FRAME_INTERVAL_S * 1000 - (performance.now() - started)))
+    const interval = this.source.kind === 'file' ? FRAME_INTERVAL_S : LIVE_INTERVAL_S
+    await wait(Math.max(0, interval * 1000 - (performance.now() - started)))
   }
 
   private violationKey(time: number, trackId: number): string {
-    if (this.source.kind === 'webcam') return `${this.id}:${this.session}:${trackId}`
+    if (this.source.kind !== 'file') return `${this.id}:${this.session}:${trackId}`
     return `${this.id}:${time.toFixed(1)}:${trackId}`
   }
 
@@ -180,7 +223,7 @@ export class BrowserCamera {
   }
 
   private advance(): void {
-    if (this.source.kind === 'webcam') return
+    if (this.source.kind !== 'file') return
     this.time += FRAME_INTERVAL_S
     if (this.time + SEEK_OFFSET_S >= this.video.duration) {
       this.time = 0

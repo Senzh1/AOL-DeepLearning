@@ -31,10 +31,14 @@ export interface Camera {
   last_frame_at: string | null
 }
 
+export type SourceKind = 'cctv' | 'file' | 'webcam' | 'screen'
+
 export interface NewCamera {
   name: string
   source: string
   file?: File
+  kind?: SourceKind
+  cctv?: string
 }
 
 export type Box = [number, number, number, number]
