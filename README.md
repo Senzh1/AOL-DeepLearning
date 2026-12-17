@@ -121,6 +121,8 @@ py -m kaggle kernels status <username>/tilang-helm-yolo11s
 py -m kaggle kernels output <username>/tilang-helm-yolo11s -p runs/kaggle
 ```
 
+Opsi `--extra` menambah dua dataset publik (`aryanvaid13/indian-helmet-detection-dataset` dan `aneesarom/rider-with-helmet-without-helmet-number-plate`) serta salinan gambar beresolusi rendah ke data latih. Opsi `--baseline-kernel <username>/tilang-helm-yolo11s` mengevaluasi model sebelumnya pada data uji yang sama.
+
 Keluaran kernel berisi `best.pt`, `best.onnx`, dan `metrics.json` (mAP per kelas, metrik pelanggaran, ambang terpilih). Salin `best.onnx` ke `models/best.onnx`.
 
 Run final (13 Desember 2026, Kaggle 2 GPU T4): 150 epoch dalam 0,617 jam (sekitar 37 menit). Hasil tersimpan lokal di `runs/kaggle_helm/out/` (`metrics.json`, kurva `train/results.png`, `train/BoxPR_curve.png`, `train/confusion_matrix_normalized.png`, contoh prediksi `train/val_batch0_pred.jpg`). Ringkasan metrik ada di [docs/pengujian.md](docs/pengujian.md) bagian 6.
@@ -134,13 +136,15 @@ Aplikasi punya dua mode. Mode dipilih saat build lewat `VITE_API_URL`.
 | `VITE_API_URL` | Kosong | URL backend |
 | Tempat model berjalan | Browser pengguna, ONNX Runtime Web (WebGPU, cadangan WebAssembly) | FastAPI |
 | Penyimpanan | IndexedDB di browser, maksimal 500 pelanggaran | SQLite di server |
-| Sumber kamera | Video contoh, file video, webcam | File, webcam, RTSP, HTTP |
+| Sumber kamera | Video contoh, CCTV publik Jakarta (HLS), bagikan layar, webcam, file video | File, webcam, RTSP, HTTP |
 | Deploy | Vercel saja | Vercel ditambah server container |
 
 Langkah deploy mode browser:
 
 1. Impor repositori di Vercel, lalu pilih `frontend` sebagai Root Directory.
 2. Biarkan `VITE_API_URL` kosong, lalu tekan Deploy. Pengaturan lain sudah ada di `frontend/vercel.json`.
+
+Siaran CCTV berasal dari [CCTV Publik DKI Jakarta](https://jakcctv.jakarta.go.id/publik) dan dapat mati sewaktu-waktu. Daftar kamera ada di `frontend/src/lib/cctv.ts`.
 
 Data mode browser hanya ada di perangkat masing-masing dan tidak dibagikan antar petugas. Untuk CCTV RTSP dan data bersama, pakai mode server:
 
@@ -154,9 +158,9 @@ Bobot model tidak ikut di dalam image, jadi sediakan `best.onnx` di `/app/models
 ## Pengujian
 
 ```powershell
-py -m pytest tests -q          # 48 unit test modul ml/
+py -m pytest tests -q          # 53 unit test modul ml/
 py -m pytest backend/tests -q  # 19 integration test API
-cd frontend; npx vitest run    # 88 unit test frontend
+cd frontend; npx vitest run    # 94 unit test frontend
 ```
 
 Hasil lengkap ada di [docs/pengujian.md](docs/pengujian.md).

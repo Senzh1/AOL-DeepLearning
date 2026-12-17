@@ -76,7 +76,7 @@ Durasi yang direncanakan: sekitar 12 menit presentasi, 6 menit demo langsung, da
 - Lima sprint 2 minggu ditambah pekan rilis (28 September sampai 18 Desember 2026)
 - Alasan Scrum dibanding Waterfall dan Spiral: hasil model tidak pasti, butuh umpan balik cepat, tim kecil
 - Board Notion dari `backlog.csv`, GitHub dengan branch per fitur dan Conventional Commits
-- Pengujian: 155 test otomatis lulus (48 ML, 19 API, 88 frontend); 13 skenario sistem (7 lulus, 1 gagal, 5 belum diuji); UAT dijadwalkan bersama pengguna
+- Pengujian: 166 test otomatis lulus (53 ML, 19 API, 94 frontend); 13 skenario sistem (7 lulus, 1 gagal, 5 belum diuji); UAT dijadwalkan bersama pengguna
 
 ### Slide 11. Temuan penting dan risiko
 

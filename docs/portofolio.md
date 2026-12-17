@@ -347,9 +347,9 @@ Ringkasan (rincian di `docs/pengujian.md`):
 
 | Suite | Jumlah | Lulus |
 | --- | --- | --- |
-| Unit dan integrasi modul ML (`tests/`) | 48 | 48 |
+| Unit dan integrasi modul ML (`tests/`) | 53 | 53 |
 | Integrasi API (`backend/tests/`) | 19 | 19 |
-| Unit frontend (Vitest) | 88 | 88 |
+| Unit frontend (Vitest) | 94 | 94 |
 | Evaluasi model | Lihat bagian 8 | Kriteria precision minimal 0,85 terpenuhi |
 | Pengujian sistem | 13 skenario | 7 lulus, 1 gagal (ST-11 latensi CPU), 5 belum diuji |
 | UAT | 10 skenario | Belum dilaksanakan, dijadwalkan bersama pengguna sebelum presentasi |
@@ -469,7 +469,7 @@ Kriteria penerimaan model (precision pelanggaran test minimal 0,85) terpenuhi. R
 2. Logika pelanggaran yang menghasilkan satu catatan per pengendara dengan foto bukti yang memperlihatkan pengendara dan sepeda motor, ditambah filter pengendara opsional. Pada uji CLI, video `cctv_jalan_1` (181 detik) menghasilkan 26 pelanggaran dengan pelanggaran pertama pada detik 2,0, dan `cctv_jalan_3` (71 detik) menghasilkan 6 pelanggaran.
 3. Backend FastAPI dengan kamera multi sumber, stream MJPEG, WebSocket, penyimpanan bukti, verifikasi petugas, dan statistik, siap dijalankan sebagai container.
 4. Dashboard React dengan empat halaman: Monitor, Pelanggaran, Statistik, dan Uji Gambar.
-5. 155 test otomatis, seluruhnya lulus (48 modul ML, 19 API, 88 frontend).
+5. 166 test otomatis, seluruhnya lulus (53 modul ML, 19 API, 94 frontend).
 6. Dokumentasi: README, portofolio, pengujian, proposal PKM-KC, materi presentasi, backlog siap impor.
 
 ### 8.3 Kesimpulan

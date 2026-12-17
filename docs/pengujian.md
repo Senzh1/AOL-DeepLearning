@@ -34,10 +34,10 @@ Prinsip yang dipakai:
 
 | Suite | Tingkat | Jumlah test | Lulus | Gagal | Durasi |
 | --- | --- | --- | --- | --- | --- |
-| `tests/` (modul ml) | Unit dan integrasi | 48 | 48 | 0 | 1,88 s |
+| `tests/` (modul ml) | Unit dan integrasi | 53 | 53 | 0 | 1,30 s |
 | `backend/tests/` | Integrasi API | 19 | 19 | 0 | 3,73 s |
-| `frontend/src` | Unit frontend | 88 | 88 | 0 | - |
-| Total otomatis | | 155 | 155 | 0 | |
+| `frontend/src` | Unit frontend | 94 | 94 | 0 | - |
+| Total otomatis | | 166 | 166 | 0 | |
 | Pengujian sistem | Sistem | 13 skenario | 7 | 1 | 5 belum diuji |
 | UAT | Penerimaan | 10 skenario | | | Belum dilaksanakan |
 
@@ -51,12 +51,12 @@ Rekap per file:
 
 | File | Modul yang diuji | Jumlah | Lulus |
 | --- | --- | --- | --- |
-| `tests/test_data.py` | `ml/data.py` | 10 | 10 |
+| `tests/test_data.py` | `ml/data.py` | 15 | 15 |
 | `tests/test_detect_video.py` | `ml/detect_video.py` | 9 | 9 |
 | `tests/test_make_dummy_cctv.py` | `ml/make_dummy_cctv.py` | 5 | 5 |
 | `tests/test_metrics.py` | `ml/metrics.py` | 8 | 8 |
 | `tests/test_violation.py` | `ml/violation.py` | 16 | 16 |
-| Total | | 48 | 48 |
+| Total | | 53 | 53 |
 
 Rincian kasus uji:
 
@@ -118,7 +118,7 @@ Catatan: IT-V05 sampai IT-V07 menguji `run()` secara utuh (OpenCV, tracker, filt
 ```
 py -m pytest tests -q
 ................................................                         [100%]
-48 passed in 1.88s
+53 passed in 1.30s
 
 py -m pytest backend/tests -q
 ...................                                                      [100%]
@@ -133,6 +133,7 @@ Cakupan: klien API (health, kamera, deteksi, daftar dan PATCH pelanggaran, stati
 | --- | --- | --- | --- |
 | `src/components/CameraViewer.test.tsx` | 4 | 4 | 0 |
 | `src/components/ViolationDialog.test.tsx` | 5 | 5 | 0 |
+| `src/engine/camera.test.ts` | 3 | 3 | 0 |
 | `src/engine/detector.test.ts` | 2 | 2 | 0 |
 | `src/engine/store.test.ts` | 5 | 5 | 0 |
 | `src/engine/tracker.test.ts` | 9 | 9 | 0 |
@@ -140,11 +141,12 @@ Cakupan: klien API (health, kamera, deteksi, daftar dan PATCH pelanggaran, stati
 | `src/hooks/useReconnectingWebSocket.test.tsx` | 10 | 10 | 0 |
 | `src/lib/api.test.ts` | 16 | 16 | 0 |
 | `src/lib/boxes.test.ts` | 15 | 15 | 0 |
+| `src/lib/cctv.test.ts` | 3 | 3 | 0 |
 | `src/lib/live.test.ts` | 2 | 2 | 0 |
 | `src/lib/stats.test.ts` | 4 | 4 | 0 |
 | `src/lib/violations.test.ts` | 9 | 9 | 0 |
 | `src/lib/zoom.test.ts` | 3 | 3 | 0 |
-| Total | 88 | 88 | 0 |
+| Total | 94 | 94 | 0 |
 
 | ID | Test | Status |
 | --- | --- | --- |
@@ -317,8 +319,12 @@ Lingkungan (16 Desember 2026): hasil `vite build` dijalankan dengan `vite previe
 | SB-07 | Kosongkan data | Jumlah pelanggaran kembali nol | Lulus |
 | SB-08 | Uji Gambar | 2 tanpa helm dan 3 helm, 129 ms | Lulus |
 | SB-09 | GPU dimatikan | Beralih ke WebAssembly dan tetap mendeteksi, sekitar 0,1 frame per detik per kamera | Lulus dengan catatan |
-| SB-10 | Webcam di mode browser | Belum diuji | Belum diuji |
+| SB-10 | Webcam di mode browser | Berjalan dengan kamera simulasi Chrome, belum dengan webcam asli | Lulus dengan catatan |
 | SB-11 | URL publik Vercel | Belum diuji | Belum diuji |
+| SB-12 | Dua CCTV publik Jakarta bersamaan (17 Desember 2026) | 5,0 frame per detik per kamera dengan NVIDIA RTX 3050, 2,1 dengan AMD Radeon 740M | Lulus |
+| SB-13 | Bagikan layar | Berjalan dengan izin simulasi Chrome, belum dicoba manual | Lulus dengan catatan |
+
+Catatan SB-12: pada siaran langsung model masih dapat menandai pejalan kaki atau pengendara berhelm sebagai tanpa helm, sehingga verifikasi petugas tetap diperlukan.
 
 Catatan SB-04: frame yang dibaca sama, tetapi konversi warna Chrome berbeda sekitar 1 dari 255 tingkat. Deteksi di dekat ambang 0,25 dapat berubah dan memengaruhi pelacakan. Jumlah pelanggaran ini belum dibandingkan dengan jumlah pengendara sebenarnya.
 
