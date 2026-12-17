@@ -1,12 +1,14 @@
 import json
 import os
 import shutil
+import zlib
 from collections import Counter
 from pathlib import Path
 
+import cv2
 import yaml
 
-from ml.config import CLASSES, COCO_FILE, COCO_NAME_MAP, IMAGE_EXTENSIONS, SPLIT_DIRS
+from ml.config import CLASSES, COCO_FILE, COCO_NAME_MAP, IMAGE_EXTENSIONS, LOW_RES_WIDTH, SPLIT_DIRS, YoloSource
 
 Row = tuple[int, float, float, float, float]
 Box = tuple[float, float, float, float]
@@ -98,6 +100,73 @@ def place(src: Path, dst: Path) -> None:
         os.link(src, dst)
     except OSError:
         shutil.copy2(src, dst)
+
+
+def remap_rows(rows: list[Row], source: YoloSource) -> list[Row] | None:
+    if any(row[0] in source.skip_classes for row in rows):
+        return None
+    return [(source.class_map[row[0]], *row[1:]) for row in rows if row[0] in source.class_map]
+
+
+def find_source(root: Path, source: YoloSource) -> Path:
+    for candidate in sorted(root.rglob(source.name)):
+        if candidate.is_dir():
+            return candidate
+    raise FileNotFoundError(f"{source.slug} not found under {root}")
+
+
+def add_yolo_source(source: YoloSource, folder: Path, out: Path) -> dict[str, int]:
+    counts = Counter()
+    for image in list_images(folder):
+        labels = label_path_for(image)
+        rows = remap_rows(read_labels(labels), source) if labels.is_file() else None
+        if not rows:
+            counts["skipped"] += 1
+            continue
+        split = "test_extra" if source.holdout in image.relative_to(folder).parts else "train"
+        name = f"{source.name[:12]}_{image.stem}"
+        target = out / split / "images" / f"{name}{image.suffix.lower()}"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        place(image, target)
+        write_labels(out / split / "labels" / f"{name}.txt", rows)
+        counts[split] += 1
+    return dict(counts)
+
+
+def degrade(image, width: int, seed: int):
+    height = max(1, round(image.shape[0] * width / image.shape[1]))
+    small = cv2.resize(image, (width, height), interpolation=cv2.INTER_AREA)
+    if seed % 3 == 0:
+        small = cv2.GaussianBlur(small, (3, 3), 0)
+    quality = 40 + seed % 41
+    ok, buffer = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, quality])
+    if not ok:
+        raise RuntimeError("cannot encode low resolution image")
+    return cv2.imdecode(buffer, cv2.IMREAD_COLOR)
+
+
+def add_low_resolution(out: Path, split: str, target: str, width: int = LOW_RES_WIDTH) -> int:
+    images = list_images(out / split / "images")
+    folder = out / target / "images"
+    folder.mkdir(parents=True, exist_ok=True)
+    for path in images:
+        name = f"rendah_{path.stem}"
+        image = cv2.imread(str(path))
+        cv2.imwrite(str(folder / f"{name}.jpg"), degrade(image, width, zlib.crc32(path.name.encode())))
+        write_labels(out / target / "labels" / f"{name}.txt", read_labels(label_path_for(path)))
+    return len(images)
+
+
+def write_config(out: Path, name: str, train: list[str], val: list[str]) -> Path:
+    config = {
+        "path": str(out.resolve()),
+        "train": [f"{split}/images" for split in train],
+        "val": [f"{split}/images" for split in val],
+        "names": dict(enumerate(CLASSES)),
+    }
+    target = out / name
+    target.write_text(yaml.safe_dump(config, sort_keys=False))
+    return target
 
 
 def build_yolo(src_root: Path, out: Path) -> Path:

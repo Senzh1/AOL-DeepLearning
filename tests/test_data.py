@@ -6,19 +6,24 @@ import numpy as np
 import pytest
 import yaml
 
-from ml.config import COCO_FILE, HELM, NO_HELM
+from ml.config import COCO_FILE, HELM, NO_HELM, YoloSource
 from ml.data import (
+    add_low_resolution,
+    add_yolo_source,
     build_yolo,
     category_map,
     coco_box_to_row,
     coco_to_rows,
     find_coco_root,
+    find_source,
     ground_truth_boxes,
     label_path_for,
     list_images,
     read_labels,
+    remap_rows,
     row_to_xyxy,
     summarize,
+    write_config,
     write_labels,
 )
 
@@ -129,3 +134,50 @@ def test_list_images_filters_extensions(tmp_path: Path):
     for name in ("a.jpg", "b.PNG", "c.txt", "d.json"):
         (tmp_path / name).write_bytes(b"x")
     assert [p.name for p in list_images(tmp_path)] == ["a.jpg", "b.PNG"]
+
+
+SOURCE = YoloSource("orang/data-helm", {2: 0, 1: 1}, frozenset({3}), "valid")
+
+
+def make_pair(folder, name, rows, size=(200, 100)):
+    (folder / "images").mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(folder / "images" / f"{name}.jpg"), np.full((size[1], size[0], 3), 120, np.uint8))
+    write_labels(folder / "labels" / f"{name}.txt", rows)
+
+
+def test_remap_rows_drops_unknown_and_ambiguous_classes():
+    assert remap_rows([(2, 0.5, 0.5, 0.1, 0.1), (1, 0.2, 0.2, 0.1, 0.1), (4, 0.5, 0.5, 0.9, 0.9)], SOURCE) == [
+        (0, 0.5, 0.5, 0.1, 0.1),
+        (1, 0.2, 0.2, 0.1, 0.1),
+    ]
+    assert remap_rows([(2, 0.5, 0.5, 0.1, 0.1), (3, 0.2, 0.2, 0.1, 0.1)], SOURCE) is None
+
+
+def test_add_yolo_source_keeps_holdout_out_of_training(tmp_path):
+    folder = tmp_path / "input" / "data-helm"
+    make_pair(folder / "train", "a", [(2, 0.5, 0.5, 0.1, 0.1)])
+    make_pair(folder / "train", "b", [(3, 0.5, 0.5, 0.1, 0.1)])
+    make_pair(folder / "valid", "c", [(1, 0.5, 0.5, 0.1, 0.1)])
+    out = tmp_path / "out"
+    counts = add_yolo_source(SOURCE, find_source(tmp_path / "input", SOURCE), out)
+    assert counts == {"train": 1, "skipped": 1, "test_extra": 1}
+    assert [p.name for p in list_images(out / "train" / "images")] == ["data-helm_a.jpg"]
+    assert read_labels(out / "test_extra" / "labels" / "data-helm_c.txt")[0][0] == 1
+
+
+def test_find_source_reports_missing_dataset(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        find_source(tmp_path, SOURCE)
+
+
+def test_low_resolution_copy_shrinks_image_and_keeps_labels(tmp_path):
+    make_pair(tmp_path / "train", "a", [(1, 0.5, 0.5, 0.1, 0.1)], size=(1280, 576))
+    assert add_low_resolution(tmp_path, "train", "train_low") == 1
+    image = cv2.imread(str(tmp_path / "train_low" / "images" / "rendah_a.jpg"))
+    assert image.shape[:2] == (288, 640)
+    assert read_labels(tmp_path / "train_low" / "labels" / "rendah_a.txt") == read_labels(tmp_path / "train" / "labels" / "a.txt")
+
+
+def test_write_config_lists_every_split(tmp_path):
+    config = yaml.safe_load(write_config(tmp_path, "x.yaml", ["train", "train_low"], ["val"]).read_text())
+    assert config["train"] == ["train/images", "train_low/images"] and config["val"] == ["val/images"]

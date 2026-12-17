@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ml.config import DATASET_SLUG, ROOT
+from ml.config import DATASET_SLUG, EXTRA_SOURCES, ROOT
 
 BUILD_DIR = ROOT / "kaggle_job" / "build"
 ULTRALYTICS_VERSION = "8.4.219"
@@ -47,7 +47,12 @@ def build(args) -> Path:
         "--imgsz", str(args.imgsz),
         "--batch", str(args.batch),
         "--fraction", str(args.fraction),
+        "--patience", str(args.patience),
     ]
+    if args.extra:
+        train_args.append("--extra")
+    if args.baseline_kernel:
+        train_args += ["--baseline", "out/best.pt"]
     script = BOOTSTRAP.format(files=json.dumps(bundle(), indent=1), args=json.dumps(train_args), version=ULTRALYTICS_VERSION)
     (BUILD_DIR / "run.py").write_text(script)
     username = args.username or kaggle_username()
@@ -61,9 +66,9 @@ def build(args) -> Path:
         "enable_gpu": "true",
         "enable_tpu": "false",
         "enable_internet": "true",
-        "dataset_sources": [DATASET_SLUG],
+        "dataset_sources": [DATASET_SLUG, *(source.slug for source in EXTRA_SOURCES if args.extra)],
         "competition_sources": [],
-        "kernel_sources": [],
+        "kernel_sources": [args.baseline_kernel] if args.baseline_kernel else [],
         "model_sources": [],
     }
     (BUILD_DIR / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))
@@ -86,7 +91,10 @@ def main() -> None:
     p.add_argument("--epochs", type=int, default=150)
     p.add_argument("--imgsz", type=int, default=1280)
     p.add_argument("--batch", type=int, default=16)
+    p.add_argument("--patience", type=int, default=40)
     p.add_argument("--fraction", type=float, default=1.0)
+    p.add_argument("--extra", action="store_true")
+    p.add_argument("--baseline-kernel", default="")
     p.add_argument("--accelerator", default="")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()

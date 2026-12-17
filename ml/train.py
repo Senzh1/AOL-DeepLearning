@@ -7,8 +7,18 @@ from pathlib import Path
 import torch
 from ultralytics import YOLO
 
-from ml.config import CLASSES, RUNS_DIR
-from ml.data import build_yolo, find_coco_root, ground_truth_boxes, list_images, summarize
+from ml.config import CLASSES, EXTRA_SOURCES, RUNS_DIR
+from ml.data import (
+    add_low_resolution,
+    add_yolo_source,
+    build_yolo,
+    find_coco_root,
+    find_source,
+    ground_truth_boxes,
+    list_images,
+    summarize,
+    write_config,
+)
 from ml.metrics import best_threshold, sweep, violation_report
 
 SCORE_CONF = 0.05
@@ -56,27 +66,51 @@ def collect(model: YOLO, images: list[Path], imgsz: int, batch: int, device: str
     return truths, predictions
 
 
-def violation_metrics(model: YOLO, base: Path, args, device: str) -> dict:
-    val_truth, val_pred = collect(model, list_images(base / "val" / "images"), args.imgsz, args.batch, device)
-    test_truth, test_pred = collect(model, list_images(base / "test" / "images"), args.imgsz, args.batch, device)
-    chosen = best_threshold(val_truth, val_pred, min_precision=args.min_precision)
-    return {
-        "threshold": chosen["threshold"],
-        "val": chosen,
-        "test": violation_report(test_truth, test_pred, chosen["threshold"]),
-        "test_sweep": sweep(test_truth, test_pred),
-    }
+def choose_threshold(model: YOLO, base: Path, splits: list[str], args, device: str) -> dict:
+    truths, predictions = [], []
+    for split in splits:
+        truth, predicted = collect(model, list_images(base / split / "images"), args.imgsz, args.batch, device)
+        truths += truth
+        predictions += predicted
+    return best_threshold(truths, predictions, min_precision=args.min_precision)
+
+
+def evaluate(model: YOLO, base: Path, splits: list[str], args, device: str, out: Path, tag: str, threshold: float) -> dict:
+    report = {}
+    for split in splits:
+        config = write_config(base, f"eval_{split}.yaml", [split], [split])
+        result = model.val(data=str(config), split="val", imgsz=args.imgsz, batch=args.batch, device=device.split(",")[0],
+                           project=str(out), name=f"eval_{tag}_{split}", exist_ok=True, plots=True, verbose=False)
+        truth, predicted = collect(model, list_images(base / split / "images"), args.imgsz, args.batch, device)
+        report[split] = {
+            **box_metrics(result),
+            "violation": violation_report(truth, predicted, threshold),
+            "sweep": sweep(truth, predicted),
+        }
+    return report
+
+
+def build_dataset(args, base: Path) -> tuple[Path, list[str], list[str]]:
+    config = build_yolo(find_coco_root(args.data_root), base)
+    if not args.extra:
+        return config, ["val"], ["test"]
+    for source in EXTRA_SOURCES:
+        print(source.slug, add_yolo_source(source, find_source(args.data_root, source), base), flush=True)
+    add_low_resolution(base, "val", "val_low")
+    add_low_resolution(base, "test", "test_low")
+    add_low_resolution(base, "train", "train_low")
+    config = write_config(base, "data.yaml", ["train", "train_low"], ["val", "val_low"])
+    return config, ["val", "val_low"], ["test", "test_low", "test_extra"]
 
 
 def train(args) -> dict:
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     device = pick_device()
-    src = find_coco_root(args.data_root)
     base = args.work.resolve() if args.work else out / "dataset"
-    config = build_yolo(src, base)
-    dataset = {split: summarize(base / split / "images") for split in ("train", "val", "test")}
-    print(json.dumps({"device": device, "source": str(src), "dataset": dataset}, indent=2), flush=True)
+    config, val_splits, test_splits = build_dataset(args, base)
+    dataset = {folder.name: summarize(folder / "images") for folder in sorted(base.iterdir()) if (folder / "images").is_dir()}
+    print(json.dumps({"device": device, "dataset": dataset}, indent=2), flush=True)
 
     model = YOLO(args.model)
     started = time.time()
@@ -113,13 +147,17 @@ def train(args) -> dict:
     best = YOLO(str(weights))
     first = device.split(",")[0]
 
-    val_result = best.val(data=str(config), split="val", imgsz=args.imgsz, batch=args.batch, device=first,
-                          project=str(out), name="eval_val", exist_ok=True, plots=True, verbose=False)
-    test_result = best.val(data=str(config), split="test", imgsz=args.imgsz, batch=args.batch, device=first,
-                           project=str(out), name="eval_test", exist_ok=True, plots=True, verbose=False)
-    violations = violation_metrics(best, base, args, device)
+    chosen = choose_threshold(best, base, val_splits, args, device)
+    tests = evaluate(best, base, test_splits, args, device, out, "baru", chosen["threshold"])
+    baseline = None
+    if args.baseline:
+        weights_before = sorted(args.data_root.rglob(args.baseline))
+        if not weights_before:
+            raise FileNotFoundError(f"{args.baseline} not found under {args.data_root}")
+        before = YOLO(str(weights_before[0]))
+        baseline = evaluate(before, base, test_splits, args, device, out, "lama", args.baseline_conf)
 
-    onnx_path = Path(best.export(format="onnx", imgsz=args.imgsz, simplify=True, dynamic=False))
+    onnx_path = Path(best.export(format="onnx", imgsz=args.imgsz, simplify=True, dynamic=True))
     shutil.copy2(weights, out / "best.pt")
     shutil.copy2(onnx_path, out / "best.onnx")
 
@@ -130,18 +168,17 @@ def train(args) -> dict:
         "train_hours": round(hours, 3),
         "classes": list(CLASSES),
         "dataset": dataset,
-        "val": box_metrics(val_result),
-        "test": box_metrics(test_result),
-        "violations": violations,
+        "validation": chosen,
+        "tests": tests,
+        "baseline": baseline,
     }
     (out / "metrics.json").write_text(json.dumps(report, indent=2))
-    summary = {
-        "test_map50": report["test"]["map50"],
-        "test_map50_95": report["test"]["map50_95"],
-        "test_per_class": report["test"]["per_class"],
-        "violation_test": {k: violations["test"][k] for k in ("threshold", "precision", "recall", "f1", "wrong_ticket_rate")},
-    }
-    print(json.dumps(summary, indent=2), flush=True)
+    for split in test_splits:
+        for tag, result in (("baru", tests), ("lama", baseline)):
+            if result:
+                row = result[split]
+                violation = {k: round(row["violation"][k], 3) for k in ("threshold", "precision", "recall", "f1", "wrong_ticket_rate")}
+                print(split, tag, round(row["map50"], 3), round(row["map50_95"], 3), violation, flush=True)
     return report
 
 
@@ -159,6 +196,9 @@ def parse_args(argv=None):
     p.add_argument("--lr", type=float, default=0.001)
     p.add_argument("--fraction", type=float, default=1.0)
     p.add_argument("--min-precision", type=float, default=0.85)
+    p.add_argument("--extra", action="store_true")
+    p.add_argument("--baseline", default="")
+    p.add_argument("--baseline-conf", type=float, default=0.25)
     p.add_argument("--seed", type=int, default=42)
     return p.parse_args(argv)
 
